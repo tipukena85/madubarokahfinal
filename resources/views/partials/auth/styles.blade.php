@@ -161,21 +161,38 @@
         border-color: #ced4da;
     }
 
+    /* Icon Circle */
+    .icon-circle {
+        width: 70px;
+        height: 70px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.8rem;
+    }
+
+    /* Form Label */
+    .form-label-sm {
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: #6c757d;
+        margin-bottom: 0.3rem;
+        display: block;
+    }
+
     @media (max-width: 768px) {
         .auth-container {
             width: 100%;
             position: relative;
             height: auto;
             min-height: 100vh;
+            padding: 20px;
         }
 
         .brand-name {
-            position: relative;
-            top: 0;
-            left: 0;
-            text-align: center;
-            margin-bottom: 2rem;
-            font-size: 2rem;
+            display: none;
         }
 
         .background-container {
@@ -184,6 +201,13 @@
 
         body {
             background: linear-gradient(135deg, #FFA500, #FF8C00);
+            overflow-y: auto;
+        }
+
+        .icon-circle {
+            width: 60px;
+            height: 60px;
+            font-size: 1.5rem;
         }
     }
 </style>

@@ -3,155 +3,95 @@
 
     <!-- Sidebar - Brand -->
     <a class="sidebar-brand d-flex align-items-center justify-content-center" href="{{ route('frontend.home') }}">
-        <div class="sidebar-brand-icon rotate-n-15">
+        <div class="sidebar-brand-icon">
             @if(shop_setting('logo'))
-            <img src="{{ asset('storage/' . shop_setting('logo')) }}" alt="{{ shop_setting('name') }}" style="height: 36px; width: auto;">
+            <img src="{{ asset('storage/' . shop_setting('logo')) }}" alt="{{ shop_setting('name') }}" style="height: 32px; width: auto;">
             @else
-            <i class="fas fa-spa"></i>
+            <i class="fas fa-store"></i>
             @endif
         </div>
-        <div class="sidebar-brand-text mx-3">{{ shop_setting('name', 'Madu') }}</div>
+        <div class="sidebar-brand-text mx-2">{{ shop_setting('name', 'Admin') }}</div>
     </a>
 
-    <!-- Divider -->
     <hr class="sidebar-divider my-0">
 
-    <!-- Nav Item - Dashboard -->
+    <!-- Dashboard -->
     <li class="nav-item {{ request()->is('admin/dashboard') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.dashboard') }}">
-            <i class="fas fa-fw fa-tachometer-alt"></i>
+        <a class="nav-link py-2" href="{{ route('admin.dashboard') }}">
+            <i class="fas fa-fw fa-home"></i>
             <span>Dashboard</span>
         </a>
     </li>
 
-    <!-- Divider -->
-    <hr class="sidebar-divider">
+    <hr class="sidebar-divider my-0">
+    <div class="sidebar-heading py-2">Katalog</div>
 
-    <!-- Heading -->
-    <div class="sidebar-heading">
-        Data Master
-    </div>
-
-    <!-- Nav Item - Kategori -->
     <li class="nav-item {{ request()->is('admin/kategori*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.kategori.index') }}">
+        <a class="nav-link py-2" href="{{ route('admin.kategori.index') }}">
             <i class="fas fa-fw fa-tags"></i>
-            <span>Kategori Produk</span>
+            <span>Kategori</span>
         </a>
     </li>
 
-    <!-- Nav Item - Produk -->
     <li class="nav-item {{ request()->is('admin/produk*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.produk.index') }}">
+        <a class="nav-link py-2" href="{{ route('admin.produk.index') }}">
             <i class="fas fa-fw fa-boxes"></i>
             <span>Produk</span>
         </a>
     </li>
-    <!-- Nav Item - Pengiriman -->
-    <li class="nav-item {{ request()->is('admin/shipping*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.shipping.index') }}">
-            <i class="fas fa-fw fa-shipping-fast"></i>
-            <span>Pengiriman</span>
-        </a>
-    </li>
 
-    <!-- Nav Item - Payment Channel -->
-    <li class="nav-item {{ request()->is('admin/payment*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.payment.index') }}">
-            <i class="fas fa-fw fa-credit-card"></i>
-            <span>Payment Channel</span>
-        </a>
-    </li>
-    <!-- Divider -->
-    <hr class="sidebar-divider">
+    <hr class="sidebar-divider my-0">
+    <div class="sidebar-heading py-2">Penjualan</div>
 
-    <!-- Heading -->
-    <div class="sidebar-heading">
-        Transaksi
-    </div>
-
-    <!-- Nav Item - Pesanan -->
     <li class="nav-item {{ request()->is('admin/pesanan*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.pesanan.index') }}">
+        <a class="nav-link py-2" href="{{ route('admin.pesanan.index') }}">
             <i class="fas fa-fw fa-shopping-cart"></i>
             <span>Pesanan</span>
         </a>
     </li>
 
-
-
-    <!-- Nav Item - Laporan -->
     <li class="nav-item {{ request()->routeIs('admin.laporan.*') ? 'active' : '' }}">
-        <a class="nav-link collapsed" href="#" data-toggle="collapse" data-target="#collapseLaporan"
-            aria-expanded="{{ request()->routeIs('admin.laporan.*') ? 'true' : 'false' }}" aria-controls="collapseLaporan">
-            <i class="fas fa-fw fa-chart-area"></i>
+        <a class="nav-link py-2" href="{{ route('admin.laporan.index') }}">
+            <i class="fas fa-fw fa-chart-bar"></i>
             <span>Laporan</span>
         </a>
-        <div id="collapseLaporan" class="collapse {{ request()->routeIs('admin.laporan.*') ? 'show' : '' }}"
-            aria-labelledby="headingLaporan" data-parent="#accordionSidebar">
-            <div class="bg-white py-2 collapse-inner rounded">
-                <h6 class="collapse-header">Menu Laporan:</h6>
-                
-                <a class="collapse-item {{ request()->routeIs('admin.laporan.index') || request()->routeIs('admin.laporan.transaksi') ? 'active' : '' }}" 
-                   href="{{ route('admin.laporan.index') }}">
-                    <i class="fas fa-list mr-1"></i>Laporan Transaksi
-                </a>
-                
-                <a class="collapse-item {{ request()->routeIs('admin.laporan.penjualan') ? 'active' : '' }}" 
-                   href="{{ route('admin.laporan.penjualan') }}">
-                    <i class="fas fa-chart-line mr-1"></i>Laporan Penjualan
-                </a>
-                
-                <a class="collapse-item {{ request()->routeIs('admin.laporan.produk') ? 'active' : '' }}" 
-                   href="{{ route('admin.laporan.produk') }}">
-                    <i class="fas fa-box mr-1"></i>Laporan Produk
-                </a>
-                
-                <a class="collapse-item {{ request()->routeIs('admin.laporan.pelanggan') ? 'active' : '' }}" 
-                   href="{{ route('admin.laporan.pelanggan') }}">
-                    <i class="fas fa-users mr-1"></i>Laporan Pelanggan
-                </a>
-                
-                <a class="collapse-item {{ request()->routeIs('admin.laporan.pengiriman') ? 'active' : '' }}" 
-                   href="{{ route('admin.laporan.pengiriman') }}">
-                    <i class="fas fa-shipping-fast mr-1"></i>Laporan Pengiriman
-                </a>
-                
-            
-            </div>
-        </div>
     </li>
 
-    <!-- Divider -->
-    <hr class="sidebar-divider">
+    <hr class="sidebar-divider my-0">
+    <div class="sidebar-heading py-2">Pengaturan</div>
 
-    <!-- Heading -->
-    <div class="sidebar-heading">
-        Pengaturan
-    </div>
+    <li class="nav-item {{ request()->is('admin/settings*') ? 'active' : '' }}">
+        <a class="nav-link py-2" href="{{ route('admin.settings.shop') }}">
+            <i class="fas fa-fw fa-cog"></i>
+            <span>Pengaturan Toko</span>
+        </a>
+    </li>
 
-    <!-- Nav Item - Pengguna -->
+    <li class="nav-item {{ request()->is('admin/shipping*') ? 'active' : '' }}">
+        <a class="nav-link py-2" href="{{ route('admin.shipping.index') }}">
+            <i class="fas fa-fw fa-truck"></i>
+            <span>Kurir & Ongkir</span>
+        </a>
+    </li>
+
+    <li class="nav-item {{ request()->is('admin/payment*') ? 'active' : '' }}">
+        <a class="nav-link py-2" href="{{ route('admin.payment.index') }}">
+            <i class="fas fa-fw fa-credit-card"></i>
+            <span>Metode Pembayaran</span>
+        </a>
+    </li>
+
     <li class="nav-item {{ request()->is('admin/user*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.user.index') }}">
+        <a class="nav-link py-2" href="{{ route('admin.user.index') }}">
             <i class="fas fa-fw fa-users"></i>
             <span>Kelola Pengguna</span>
         </a>
     </li>
 
-    <!-- Nav Item - Pengaturan Toko -->
-    <!-- Nav Item - Pengaturan Toko -->
-    <li class="nav-item {{ request()->is('admin/settings*') ? 'active' : '' }}">
-        <a class="nav-link" href="{{ route('admin.settings.shop') }}">
-            <i class="fas fa-fw fa-cogs"></i>
-            <span>Pengaturan Toko</span>
-        </a>
-    </li>
+    <hr class="sidebar-divider d-none d-md-block my-0">
 
-    <!-- Divider -->
-    <hr class="sidebar-divider d-none d-md-block">
-
-    <!-- Sidebar Toggler (Sidebar) -->
-    <div class="text-center d-none d-md-inline">
+    <!-- Sidebar Toggler -->
+    <div class="text-center d-none d-md-inline mt-2">
         <button class="rounded-circle border-0" id="sidebarToggle"></button>
     </div>
 

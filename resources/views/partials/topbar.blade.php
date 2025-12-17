@@ -8,7 +8,7 @@
 
     <!-- Brand Logo -->
     <div class="d-none d-sm-inline-block mr-auto ml-md-3 my-2 my-md-0">
-        <h1 class="h5 mb-0 text-gray-800">Madu Barokah Admin</h1>
+        <h1 class="h5 mb-0 text-gray-800">{{ shop_setting('name', 'Admin Panel') }}</h1>
     </div>
 
     <!-- Topbar Navbar -->
@@ -17,7 +17,7 @@
 
         <!-- Nav Item - User Information -->
         <li class="nav-item dropdown no-arrow">
-            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
                 <span class="mr-2 d-none d-lg-inline text-gray-600 small font-weight-bold">
                     {{ Auth::user()->nama ?? 'Administrator' }}
                 </span>
@@ -34,13 +34,12 @@
                     Pengaturan
                 </a>
                 <div class="dropdown-divider"></div>
-                <a class="dropdown-item" href="route" data-bs-toggle="modal" data-bs-target="#logoutModal">
+                <a class="dropdown-item" href="#" data-bs-toggle="modal" data-bs-target="#logoutModal">
                     <i class="fas fa-sign-out-alt fa-sm fa-fw mr-2 text-gray-400"></i>
                     Logout
                 </a>
             </div>
         </li>
-
     </ul>
 
 </nav>

@@ -6,176 +6,303 @@ Selamat datang di proyek Sistem Informasi Manajemen Bisnis Toko Madu Barokah. Ap
 
 1.  [Fitur Utama](#fitur-utama)
 2.  [Teknologi yang Digunakan](#teknologi-yang-digunakan)
-3.  [Struktur Direktori Proyek (Umum)](#struktur-direktori-proyek-umum)
+3.  [Struktur Direktori Proyek](#struktur-direktori-proyek)
 4.  [Instalasi & Setup](#instalasi--setup)
-5.  [Modul Utama](#modul-utama)
-    * [Autentikasi](#autentikasi)
-    * [Manajemen Produk & Kategori](#manajemen-produk--kategori)
-    * [Manajemen Transaksi](#manajemen-transaksi)
-    * [Manajemen Pelanggan](#manajemen-pelanggan)
-    * [Manajemen Pengiriman](#manajemen-pengiriman)
-    * [Manajemen Pembayaran](#manajemen-pembayaran)
-    * [Sistem Pelaporan (PDF)](#sistem-pelaporan-pdf)
-6.  [Konfigurasi Penting](#konfigurasi-penting)
-7.  [Kontribusi](#kontribusi)
-8.  [Masalah Umum & Solusi](#masalah-umum--solusi)
-9.  [Rencana Pengembangan](#rencana-pengembangan)
+5.  [Konfigurasi Environment](#konfigurasi-environment)
+6.  [Modul Utama](#modul-utama)
+7.  [Sistem Notifikasi](#sistem-notifikasi)
+8.  [Integrasi API](#integrasi-api)
+9.  [Masalah Umum & Solusi](#masalah-umum--solusi)
 
 ## Fitur Utama
 
-* **Dashboard Admin**: Tampilan ringkasan dan statistik penting bisnis.
-* **Manajemen Produk**: CRUD (Create, Read, Update, Delete) untuk produk, termasuk detail, harga, stok, dan gambar.
-* **Manajemen Kategori Produk**: Pengelompokan produk berdasarkan kategori.
-* **Manajemen Transaksi**: Pencatatan transaksi penjualan, pembaruan status, dan detail item.
-* **Manajemen Pelanggan (Pembeli)**: Informasi pelanggan dan riwayat transaksi.
-* **Integrasi Pembayaran (Diasumsikan)**: Proses pembayaran transaksi (misalnya, integrasi dengan payment gateway jika ada).
-* **Manajemen Pengiriman**: Pelacakan status pengiriman dan informasi kurir.
-* **Sistem Pelaporan Dinamis**: Pembuatan laporan PDF untuk transaksi, penjualan, pelanggan, dll., dengan filter periode dan status. [cite: 1, 2]
-* **Autentikasi & Otorisasi**: Sistem login untuk admin dan (jika ada) pelanggan, dengan pembatasan akses berdasarkan peran.
+### Admin Panel
+* **Dashboard Admin**: Tampilan ringkasan dan statistik penting bisnis
+* **Manajemen Produk**: CRUD untuk produk dengan detail, harga, stok, dan gambar
+* **Manajemen Kategori**: Pengelompokan produk berdasarkan kategori
+* **Manajemen Transaksi**: Pencatatan transaksi, pembaruan status, dan detail item
+* **Manajemen Pelanggan**: Informasi pelanggan dan riwayat transaksi
+* **Manajemen Pengiriman**: Pelacakan status dan nomor resi
+* **Sistem Pelaporan PDF**: Laporan transaksi, penjualan, pelanggan dengan filter periode
+* **Pengaturan Toko**: Konfigurasi toko dan notifikasi dari dashboard admin
+
+### Pembeli (Frontend)
+* **Katalog Produk**: Browsing dan pencarian produk
+* **Keranjang Belanja**: Manajemen cart dengan kalkulasi otomatis
+* **Checkout**: Proses pemesanan dengan pilihan pengiriman
+* **Riwayat Transaksi**: Melihat status dan detail pesanan
+* **Tracking Pengiriman**: Lacak paket real-time dengan timeline visual
+* **Cancel Order**: Pembeli dapat membatalkan pesanan (status pending)
+* **Konfirmasi Penerimaan**: Konfirmasi pesanan sudah diterima
+
+### Sistem Notifikasi
+* **Multi-Driver**: Log (development), Telegram (testing), Fonnte WhatsApp (production)
+* **Notifikasi Otomatis**:
+  - Checkout berhasil
+  - Pembayaran berhasil (manual & Tripay callback)
+  - Pesanan dikirim (dengan nomor resi)
+  - Pesanan selesai
+  - Pesanan dibatalkan (pembeli/admin/sistem)
 
 ## Teknologi yang Digunakan
 
-* **Backend**:
-    * PHP
-    * Laravel Framework
-* **Frontend**:
-    * Blade Templating Engine
-    * HTML5 & CSS3
-    * JavaScript (mungkin dengan jQuery atau framework JS ringan lainnya)
-    * (Opsional) Bootstrap atau Tailwind CSS untuk styling UI
-* **Database**: MySQL / MariaDB (atau database lain yang didukung Laravel)
-* **Web Server**: Apache / Nginx
-* **Lainnya**:
-    * Composer untuk manajemen dependensi PHP
-    * Payment gateway : Tripay 
-    * Cek Ongkir : Raja Ongkir 
+### Backend
+* PHP 8.x
+* Laravel 10.x Framework
+* MySQL / MariaDB
 
-## Struktur Direktori Proyek (Umum)
+### Frontend
+* Blade Templating Engine
+* Bootstrap 5 / SB Admin 2
+* JavaScript / jQuery
+* SweetAlert2 untuk konfirmasi dialog
 
-Distrukturkan mengikuti standar framework Laravel:
+### Integrasi Pihak Ketiga
+| Service | Fungsi | Keterangan |
+|---------|--------|------------|
+| **Tripay** | Payment Gateway | Sandbox & Production |
+| **RajaOngkir** | Cek Ongkos Kirim | API Starter/Pro |
+| **Binderbyte** | Tracking Resi | Primary tracking source |
+| **Fonnte** | WhatsApp API | Notifikasi production (1000 pesan/bulan gratis) |
+| **Telegram Bot** | Notifikasi Testing | Untuk development/testing |
 
-* `app/`: Logika inti aplikasi (Models, Controllers, Http, Providers, dll.)
-    * `Http/Controllers/Admin/LaporanController.php`: Mengelola logika pelaporan. [cite: 1]
-    * `Models/`: Model Eloquent (Transaksi, Produk, User, Kategori, Pembayaran, Pengiriman, DetailTransaksi). [cite: 1]
-* `config/`: File konfigurasi aplikasi.
-    * `config/app.php`: Konfigurasi aplikasi dasar. [cite: 1]
-    * `config/shop.php`: Konfigurasi spesifik toko (nama, alamat, kontak). [cite: 1]
-* `database/`: Migrations, seeders, dan factories.
-* `public/`: Assets publik (CSS, JS, gambar) dan `index.php`.
-* `resources/`:
-    * `views/`: File Blade templates.
-        * `admin/laporan/`: View untuk modul laporan.
-            * `index.blade.php`: Halaman utama laporan dengan filter dan tabel. [cite: 1]
-            * `pdf.blade.php`: Template utama untuk PDF. [cite: 1]
-            * `pdf/transaksi.blade.php` (dan partials lainnya): Konten detail untuk masing-masing jenis laporan PDF. [cite: 1]
-    * `css/`, `js/`, `sass/`: Assets frontend.
-* `routes/`: Definisi rute aplikasi (`web.php`, `api.php`).
-* `.env`: File konfigurasi environment (database, API keys, dll.).
+## Struktur Direktori Proyek
+
+```
+madubarokah/
+├── app/
+│   ├── Http/Controllers/
+│   │   ├── Admin/
+│   │   │   ├── PesananController.php      # Manajemen pesanan admin
+│   │   │   ├── ShopSettingsController.php # Pengaturan toko & notifikasi
+│   │   │   └── LaporanController.php      # Sistem pelaporan
+│   │   ├── Api/
+│   │   │   └── TripayCallbackController.php # Callback payment gateway
+│   │   ├── CartController.php             # Keranjang & checkout
+│   │   ├── HistoryController.php          # Riwayat & cancel order pembeli
+│   │   └── ShippingController.php         # Tracking pengiriman
+│   ├── Services/
+│   │   ├── NotificationService.php        # Multi-driver notification
+│   │   ├── RajaOngkirService.php          # Ongkir & tracking
+│   │   └── TripayService.php              # Payment gateway
+│   └── Models/
+├── config/
+│   ├── services.php                       # Konfigurasi API services
+│   ├── shop.php                           # Konfigurasi toko
+│   └── tripay.php                         # Konfigurasi Tripay
+├── resources/views/
+│   ├── admin/
+│   │   ├── pesanan/                       # Views manajemen pesanan
+│   │   ├── settings/shop.blade.php        # Pengaturan toko & notifikasi
+│   │   └── laporan/                       # Views laporan
+│   └── pembeli/
+│       ├── cart/                          # Keranjang belanja
+│       ├── checkout/                      # Proses checkout
+│       └── histori/                       # Riwayat transaksi & tracking
+├── routes/
+│   ├── web.php                            # Routes web
+│   └── api.php                            # Routes API (callback, tracking)
+└── .env                                   # Environment configuration
+```
 
 ## Instalasi & Setup
 
-1.  **Clone Repository**:
-    ```bash
-    git clone [URL_REPOSITORY_ANDA]
-    cd [NAMA_DIREKTORI_PROYEK]
-    ```
-2.  **Install Dependensi PHP**:
-    ```bash
-    composer install
-    ```
-3.  **Buat File `.env`**: Salin `.env.example` menjadi `.env`.
-    ```bash
-    cp .env.example .env
-    ```
-4.  **Generate Application Key**:
-    ```bash
-    php artisan key:generate
-    ```
-5.  **Konfigurasi Database**: Atur koneksi database Anda di file `.env` (DB_DATABASE, DB_USERNAME, DB_PASSWORD, dll.).
-6.  **Jalankan Migrasi Database**: Untuk membuat tabel-tabel di database.
-    ```bash
-    php artisan migrate
-    ```
-7.  **(Opsional) Jalankan Seeder**: Jika Anda memiliki data awal.
-    ```bash
-    php artisan db:seed
-    ```
-8.  **(Opsional) Install Dependensi Frontend**: Jika menggunakan NPM/Yarn.
-    ```bash
-    npm install
-    npm run dev # atau build
-    ```
-9.  **Atur Web Server**: Arahkan document root web server Anda ke direktori `public/` proyek.
-10. **Akses Aplikasi**: Buka aplikasi melalui browser.
+### 1. Clone Repository
+```bash
+git clone [URL_REPOSITORY]
+cd madubarokah
+```
+
+### 2. Install Dependensi
+```bash
+composer install
+npm install
+```
+
+### 3. Konfigurasi Environment
+```bash
+cp .env.example .env
+php artisan key:generate
+```
+
+### 4. Setup Database
+```bash
+# Konfigurasi database di .env terlebih dahulu
+php artisan migrate
+php artisan db:seed
+```
+
+### 5. Build Assets
+```bash
+npm run build
+# atau untuk development
+npm run dev
+```
+
+### 6. Jalankan Server
+```bash
+php artisan serve
+```
+
+## Konfigurasi Environment
+
+### Database
+```env
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=madubarokah
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+### RajaOngkir (Ongkos Kirim)
+```env
+RAJAONGKIR_API_KEY=your_api_key
+RAJAONGKIR_TYPE=starter
+```
+
+### Binderbyte (Tracking Resi)
+```env
+BINDERBYTE_API_KEY=your_api_key
+```
+
+### Tripay (Payment Gateway)
+```env
+TRIPAY_API_KEY=your_api_key
+TRIPAY_PRIVATE_KEY=your_private_key
+TRIPAY_MERCHANT_CODE=your_merchant_code
+TRIPAY_BASE_URL=https://tripay.co.id/api-sandbox
+TRIPAY_CALLBACK_URL=http://yoursite.com/api/tripay/callback
+TRIPAY_RETURN_URL=http://yoursite.com/api/tripay/return
+```
+
+### Sistem Notifikasi
+```env
+# Driver: 'log' (development), 'telegram' (testing), 'fonnte' (production)
+NOTIFICATION_DRIVER=telegram
+NOTIFICATION_ENABLED=true
+
+# Telegram Bot (untuk testing)
+TELEGRAM_BOT_TOKEN=your_bot_token
+TELEGRAM_CHAT_ID=your_chat_id
+
+# Fonnte WhatsApp (untuk production)
+FONNTE_API_TOKEN=your_fonnte_token
+```
 
 ## Modul Utama
 
-### Autentikasi
-* Login untuk pengguna (admin).
-* (Opsional) Registrasi dan login untuk pelanggan jika ada fitur e-commerce.
-* Middleware untuk proteksi rute berdasarkan peran.
+### Manajemen Transaksi (Admin)
+Status transaksi yang tersedia:
+- `pending` - Menunggu pembayaran
+- `dibayar` - Pembayaran diterima
+- `diproses` - Sedang dikemas
+- `dikirim` - Dalam pengiriman
+- `selesai` - Pesanan selesai
+- `batal` - Dibatalkan
 
-### Manajemen Produk & Kategori
-* Admin dapat menambah, melihat, mengubah, dan menghapus produk.
-* Setiap produk memiliki detail seperti nama, deskripsi, harga, stok, gambar.
-* Admin dapat mengelola kategori produk.
+Admin dapat:
+- Konfirmasi pembayaran manual
+- Input nomor resi pengiriman
+- Batalkan pesanan dengan alasan
+- Tandai pesanan selesai
 
-### Manajemen Transaksi
-* Sistem mencatat setiap transaksi yang masuk.
-* Admin dapat melihat daftar transaksi, detail per transaksi (item, jumlah, subtotal, total harga, ongkir).
-* Admin dapat memperbarui status transaksi (misalnya: pending, dibayar, diproses, dikirim, selesai, batal). [cite: 1]
+### Cancel Order
+**Pembeli** dapat membatalkan pesanan dengan kondisi:
+- Status masih `pending` (belum bayar)
+- Stok otomatis dikembalikan
+- Notifikasi dikirim ke pembeli
 
-### Manajemen Pelanggan
-* Data pelanggan (pembeli) tersimpan.
-* Admin dapat melihat daftar pelanggan dan riwayat transaksi mereka. [cite: 1]
+**Admin** dapat membatalkan pesanan:
+- Dengan alasan pembatalan
+- Berlaku untuk semua status
+- Jika sudah dibayar, informasi refund ditampilkan
 
-### Manajemen Pengiriman
-* Informasi pengiriman per transaksi (kurir, layanan, biaya, nomor resi).
-* Admin dapat memperbarui status pengiriman (misalnya: menunggu pembayaran, diproses, dikirim, diterima). [cite: 1]
+### Tracking Pengiriman
+Menggunakan 2 sumber API:
+1. **Binderbyte** (Primary) - Database lebih lengkap
+2. **RajaOngkir** (Fallback) - Backup jika Binderbyte gagal
 
-### Manajemen Pembayaran
-* Informasi pembayaran per transaksi (metode, status, waktu bayar).
-* Admin dapat memperbarui status pembayaran (misalnya: pending, berhasil, gagal). [cite: 1]
+Fitur:
+- Timeline visual dengan status pengiriman
+- Informasi lokasi dan waktu update
+- Support kurir: JNE, J&T, SiCepat, POS, dll.
 
-### Sistem Pelaporan (PDF)
-* Menghasilkan laporan PDF untuk berbagai aspek bisnis.
-* **Jenis Laporan**: Transaksi, Penjualan, Pelanggan, Pengiriman, Produk. [cite: 1]
-* **Fitur**:
-    * Filter berdasarkan rentang tanggal. [cite: 1]
-    * Filter berdasarkan status transaksi, pembayaran, dan pengiriman. [cite: 1]
-    * Ringkasan data (total transaksi, total pendapatan, rata-rata, dll.). [cite: 1]
-    * Tabel data detail. [cite: 1]
-    * Tombol cetak ke PDF dan tutup.
-    * Kop surat dan footer standar. [cite: 1]
-    * Desain optimal untuk A4.
+## Sistem Notifikasi
 
-## Konfigurasi Penting
+### Driver Tersedia
 
-* **`.env`**:
-    * `APP_NAME`: Nama aplikasi.
-    * `APP_URL`: URL dasar aplikasi.
-    * `DB_*`: Detail koneksi database.
-    * (Jika ada) Kunci API untuk layanan eksternal (payment gateway, kurir, dll.).
-* **`config/shop.php`**:
-    * Informasi detail toko (nama, tagline, alamat, email, telepon, logo, sosial media, lokasi gudang, jam operasional). [cite: 1]
+| Driver | Kegunaan | Konfigurasi |
+|--------|----------|-------------|
+| `log` | Development | Tidak perlu konfigurasi, output ke `storage/logs` |
+| `telegram` | Testing | Perlu `TELEGRAM_BOT_TOKEN` dan `TELEGRAM_CHAT_ID` |
+| `fonnte` | Production | Perlu `FONNTE_API_TOKEN` dari fonnte.com |
 
-## Kontribusi
+### Setup Telegram Bot
+1. Buat bot di @BotFather Telegram
+2. Dapatkan bot token
+3. Kirim pesan ke bot Anda
+4. Akses `https://api.telegram.org/bot{TOKEN}/getUpdates` untuk mendapatkan chat_id
+5. Masukkan ke `.env` atau admin settings
 
-Saat ini proyek dikelola secara internal. Untuk kontribusi, silakan diskusikan terlebih dahulu dengan tim pengembang utama.
-(Atau, jika ini proyek open source, Anda bisa menambahkan panduan kontribusi yang lebih detail: fork, branch, pull request, coding standards, dll.)
+### Setup Fonnte (Production)
+1. Daftar di [fonnte.com](https://fonnte.com)
+2. Hubungkan nomor WhatsApp
+3. Dapatkan API Token
+4. Masukkan ke admin settings
+
+### Pengaturan via Admin Dashboard
+Akses: `Admin > Pengaturan Toko > Pengaturan Notifikasi`
+- Pilih driver aktif
+- Enable/disable notifikasi
+- Konfigurasi token
+- Test kirim notifikasi
+
+## Integrasi API
+
+### Tripay Callback
+Endpoint: `POST /api/tripay/callback`
+- Menerima notifikasi pembayaran dari Tripay
+- Auto-update status transaksi
+- Mengirim notifikasi ke pembeli
+
+### Tracking API
+Endpoint: `GET /api/tracking/{courier}/{awb}`
+- Mengambil data tracking dari Binderbyte/RajaOngkir
+- Response format JSON dengan history pengiriman
 
 ## Masalah Umum & Solusi
 
-* **Halaman Error / Tidak Tampil**:
-    * Pastikan konfigurasi `.env` sudah benar.
-    * Cek log error Laravel di `storage/logs/laravel.log`.
-    * Pastikan dependensi sudah terinstall (`composer install`).
-    * Pastikan migrasi database sudah dijalankan (`php artisan migrate`).
-* **Laporan PDF Tidak Sesuai / Error**:
-    * **Summary Cards Dobel/Bertumpuk**: Pastikan HTML summary cards HANYA ada di template PDF utama (`admin/laporan/pdf.blade.php`) dan telah dihapus dari file partial (`admin/laporan/pdf/*.blade.php`). Cek juga CSS `@media print`.
-    * **Data Tidak Tampil**: Periksa query di `LaporanController.php` dan pastikan variabel dikirim dengan benar ke view.
+### Notifikasi Tidak Terkirim
+1. Cek driver yang aktif di admin settings
+2. Pastikan token/credential sudah benar
+3. Cek log di `storage/logs/laravel.log`
+4. Gunakan tombol "Kirim Test" untuk verifikasi
 
+### Tracking Resi Error "Invalid AWB"
+- Pastikan nomor resi benar
+- Coba beberapa jam setelah pengiriman (data butuh waktu sinkronisasi)
+- Cek di website kurir langsung untuk verifikasi
+
+### Callback Tripay Tidak Masuk
+1. Pastikan URL callback bisa diakses publik
+2. Cek signature verification di log
+3. Gunakan ngrok untuk testing localhost
+
+### Config Tidak Update
+Setelah mengubah `.env`, jalankan:
+```bash
+php artisan config:clear
+php artisan cache:clear
+```
 
 ---
 
-Silakan sesuaikan dan lengkapi README ini sesuai dengan detail spesifik proyek Anda. Bagian seperti "Instalasi & Setup" mungkin perlu disesuaikan jika Anda memiliki langkah-langkah yang lebih spesifik.
+## License
+
+Proyek ini dikembangkan untuk Toko Madu Barokah.
+
+## Contact
+
+Untuk pertanyaan atau dukungan, hubungi tim pengembang.
