@@ -541,4 +541,115 @@ class ShippingController extends Controller
             ], 500);
         }
     }
+
+    /**
+     * Track shipment using waybill number (Cek Resi)
+     */
+    public function trackWaybill(Request $request)
+    {
+        try {
+            $request->validate([
+                'awb' => 'required|string|min:5|max:50',
+                'courier' => 'required|string|max:20'
+            ], [
+                'awb.required' => 'Nomor resi wajib diisi',
+                'awb.min' => 'Nomor resi minimal 5 karakter',
+                'courier.required' => 'Nama kurir wajib diisi'
+            ]);
+
+            $awb = trim($request->awb);
+            $courier = strtolower(trim($request->courier));
+
+            $result = $this->rajaOngkirService->trackWaybill($awb, $courier);
+
+            if (!$result['success']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $result['message']
+                ], 400);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => $result['data'],
+                'execution_time' => round($result['execution_time'] ?? 0, 2) . 's'
+            ]);
+
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal',
+                'errors' => $e->errors()
+            ], 422);
+
+        } catch (\Exception $e) {
+            \Log::error('Track waybill error', ['error' => $e->getMessage()]);
+            
+            return response()->json([
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat melacak resi'
+            ], 500);
+        }
+    }
+
+    /**
+     * Get supported couriers for tracking
+     */
+    public function getSupportedTrackingCouriers()
+    {
+        try {
+            $couriers = $this->rajaOngkirService->getSupportedTrackingCouriers();
+            
+            // Format for frontend display
+            $formattedCouriers = array_map(function($code) {
+                $names = [
+                    'jne' => 'JNE',
+                    'pos' => 'POS Indonesia',
+                    'tiki' => 'TIKI',
+                    'wahana' => 'Wahana',
+                    'jnt' => 'J&T Express',
+                    'sicepat' => 'SiCepat',
+                    'ninja' => 'Ninja Express',
+                    'lion' => 'Lion Parcel',
+                    'anteraja' => 'AnterAja',
+                    'ide' => 'ID Express',
+                    'sap' => 'SAP Express'
+                ];
+                
+                return [
+                    'code' => $code,
+                    'name' => $names[$code] ?? strtoupper($code)
+                ];
+            }, $couriers);
+
+            return response()->json([
+                'success' => true,
+                'data' => $formattedCouriers
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Gagal memuat daftar kurir'
+            ], 500);
+        }
+    }
+
+    /**
+     * Test tracking API connectivity
+     */
+    public function testTrackingApi()
+    {
+        try {
+            $result = $this->rajaOngkirService->testTrackingApiConnectivity();
+            
+            return response()->json($result);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Test koneksi gagal: ' . $e->getMessage()
+            ], 500);
+        }
+    }
 }

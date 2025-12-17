@@ -5,50 +5,71 @@ namespace App\Services;
 use App\Models\PaymentChannel;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Cache;
 
 class TripayService
 {
-    private $apiKey;
-    private $privateKey;
-    private $merchantCode;
-    private $baseUrl;
+    private string $apiKey;
+    private string $privateKey;
+    private string $merchantCode;
+    private string $baseUrl;
 
     public function __construct()
     {
-        $this->apiKey = config('tripay.api_key');
-        $this->privateKey = config('tripay.private_key');
-        $this->merchantCode = config('tripay.merchant_code');
-        $this->baseUrl = config('tripay.base_url');
+        $this->apiKey = config('tripay.api_key', '');
+        $this->privateKey = config('tripay.private_key', '');
+        $this->merchantCode = config('tripay.merchant_code', '');
+        $this->baseUrl = config('tripay.base_url', 'https://tripay.co.id/api-sandbox');
+    }
+
+    /**
+     * Check if Tripay is properly configured
+     */
+    public function isConfigured(): bool
+    {
+        return !empty($this->apiKey) 
+            && !empty($this->privateKey) 
+            && !empty($this->merchantCode);
     }
 
     /**
      * Get payment instructions for specific channel
      */
-    public function getPaymentInstructions($channelCode)
+    public function getPaymentInstructions(string $channelCode): ?array
     {
+        if (!$this->isConfigured()) {
+            Log::warning('Tripay: Attempted to get instructions but not configured');
+            return null;
+        }
+
         try {
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $this->apiKey,
-            ])->get($this->baseUrl . '/payment/instruction', [
-                'code' => $channelCode
-            ]);
+            $response = Http::timeout(15)
+                ->withHeaders([
+                    'Authorization' => 'Bearer ' . $this->apiKey,
+                ])
+                ->get($this->baseUrl . '/payment/instruction', [
+                    'code' => $channelCode
+                ]);
 
             if ($response->successful()) {
-                $responseData = $response->json();
+                $data = $response->json();
                 
-                if (isset($responseData['success']) && $responseData['success'] && isset($responseData['data'])) {
-                    return $responseData['data'];
+                if ($data['success'] ?? false) {
+                    return $data['data'] ?? null;
                 }
             }
-            
-            Log::debug('Instructions response for ' . $channelCode, [
-                'status' => $response->status(),
-                'response' => $response->json()
+
+            Log::debug('Tripay: Failed to get instructions', [
+                'channel' => $channelCode,
+                'status' => $response->status()
             ]);
-            
+
             return null;
         } catch (\Exception $e) {
-            Log::error('Exception getting instructions for channel: ' . $channelCode . ' - ' . $e->getMessage());
+            Log::error('Tripay: Exception getting instructions', [
+                'channel' => $channelCode,
+                'error' => $e->getMessage()
+            ]);
             return null;
         }
     }
@@ -56,302 +77,288 @@ class TripayService
     /**
      * Get payment channels from Tripay API
      */
-    public function getPaymentChannels()
+    public function getPaymentChannels(): array
     {
+        if (!$this->isConfigured()) {
+            Log::warning('Tripay: Attempted to get channels but not configured');
+            return [];
+        }
+
         try {
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $this->apiKey,
-            ])->get($this->baseUrl . '/merchant/payment-channel');
+            $response = Http::timeout(15)
+                ->withHeaders([
+                    'Authorization' => 'Bearer ' . $this->apiKey,
+                ])
+                ->get($this->baseUrl . '/merchant/payment-channel');
 
             if ($response->successful()) {
-                $responseData = $response->json();
+                $data = $response->json();
 
-                // Return data channels jika ada
-                if (isset($responseData['success']) && $responseData['success'] && isset($responseData['data'])) {
-                    return $responseData['data'];
-                } else {
-                    Log::warning('Tripay API returned unsuccessful response');
-                    return [];
+                if ($data['success'] ?? false) {
+                    return $data['data'] ?? [];
                 }
             }
 
-            Log::error('Tripay API Error: Failed to get payment channels', [
+            Log::error('Tripay: Failed to get payment channels', [
                 'status' => $response->status()
             ]);
 
             return [];
         } catch (\Exception $e) {
-            Log::error('Tripay API Exception: ' . $e->getMessage());
+            Log::error('Tripay: Exception getting channels', [
+                'error' => $e->getMessage()
+            ]);
             return [];
         }
     }
 
     /**
-     * Sync payment channels with database including instructions
+     * Sync payment channels with database
      */
-    public function syncPaymentChannels()
+    public function syncPaymentChannels(): int
     {
-        try {
-            $channels = $this->getPaymentChannels();
-            $synced = 0;
-            $skipped = 0;
+        if (!$this->isConfigured()) {
+            Log::warning('Tripay: Cannot sync - not configured');
+            return 0;
+        }
 
-            if (empty($channels)) {
-                return [
-                    'success' => false,
-                    'message' => 'Tidak ada data payment channel dari API Tripay',
-                    'count' => 0
-                ];
+        $channels = $this->getPaymentChannels();
+        $synced = 0;
+
+        if (empty($channels)) {
+            return 0;
+        }
+
+        foreach ($channels as $channel) {
+            if (!isset($channel['code'])) {
+                continue;
             }
 
-            foreach ($channels as $channel) {
-                // Validasi struktur data channel
-                if (!is_array($channel) || !isset($channel['code'])) {
-                    $skipped++;
-                    continue;
-                }
-
-                // Ambil fee data dengan validasi
+            try {
+                // Extract fee data
                 $feeFlat = 0;
                 $feePercent = 0;
 
-                if (isset($channel['fee_customer']) && is_array($channel['fee_customer'])) {
+                if (isset($channel['fee_customer'])) {
                     $feeFlat = $channel['fee_customer']['flat'] ?? 0;
                     $feePercent = $channel['fee_customer']['percent'] ?? 0;
-                } elseif (isset($channel['fee_flat'])) {
-                    $feeFlat = $channel['fee_flat'];
-                } elseif (isset($channel['fee_percent'])) {
-                    $feePercent = $channel['fee_percent'];
                 }
 
-                // Ambil instructions dari endpoint yang benar
-                $instructions = null;
-                $instructionsData = $this->getPaymentInstructions($channel['code']);
-                
-                if ($instructionsData && !empty($instructionsData)) {
-                    if (is_array($instructionsData)) {
-                        $instructions = $instructionsData;
-                        \Log::info('Instructions fetched successfully', [
-                            'channel' => $channel['code'],
-                            'instructions_count' => count($instructionsData)
-                        ]);
-                    } elseif (is_string($instructionsData)) {
-                        $instructions = [$instructionsData];
-                        \Log::info('Instructions fetched as string', [
-                            'channel' => $channel['code']
-                        ]);
-                    }
-                } else {
-                    \Log::debug('No instructions available for channel', [
-                        'channel' => $channel['code']
-                    ]);
-                }
+                // Get instructions
+                $instructions = $this->getPaymentInstructions($channel['code']);
 
-                $channelData = [
-                    'name' => $channel['name'] ?? 'Unknown',
-                    'icon_url' => $channel['icon_url'] ?? null,
-                    'group' => $channel['group'] ?? 'other',
-                    'is_active' => $channel['active'] ?? true,
-                    'fee_flat' => $feeFlat,
-                    'fee_percent' => $feePercent,
-                    'minimum_fee' => $channel['minimum_fee'] ?? 0,
-                    'maximum_fee' => $channel['maximum_fee'] ?? 0,
-                    'instructions' => $instructions,
-                ];
-
-                try {
-                    $result = PaymentChannel::updateOrCreate(
-                        ['code' => $channel['code']],
-                        $channelData
-                    );
-
-                    // Tandai sebagai synced dan set waktu sync
-                    $result->update([
+                PaymentChannel::updateOrCreate(
+                    ['code' => $channel['code']],
+                    [
+                        'name' => $channel['name'] ?? 'Unknown',
+                        'icon_url' => $channel['icon_url'] ?? null,
+                        'group' => $channel['group'] ?? 'other',
+                        'is_active' => $channel['active'] ?? true,
+                        'fee_flat' => $feeFlat,
+                        'fee_percent' => $feePercent,
+                        'minimum_fee' => $channel['minimum_fee'] ?? 0,
+                        'maximum_fee' => $channel['maximum_fee'] ?? 0,
+                        'instructions' => $instructions,
                         'is_synced' => true,
                         'last_synced_at' => now()
-                    ]);
+                    ]
+                );
 
-                    $synced++;
-                } catch (\Exception $e) {
-                    Log::error('Failed to save payment channel: ' . $channel['code'] . ' - ' . $e->getMessage());
-                    $skipped++;
-                }
+                $synced++;
+            } catch (\Exception $e) {
+                Log::error('Tripay: Failed to sync channel', [
+                    'channel' => $channel['code'],
+                    'error' => $e->getMessage()
+                ]);
             }
-
-            return [
-                'success' => true,
-                'message' => "Berhasil sinkronisasi {$synced} payment channels" . ($skipped > 0 ? ", {$skipped} dilewati" : ""),
-                'count' => $synced
-            ];
-        } catch (\Exception $e) {
-            Log::error('Error in syncPaymentChannels: ' . $e->getMessage());
-
-            return [
-                'success' => false,
-                'message' => $e->getMessage(),
-                'count' => 0
-            ];
         }
+
+        Log::info('Tripay: Channels synced', ['count' => $synced]);
+
+        return $synced;
     }
 
     /**
-     * Create transaction with correct data formatting
+     * Create a transaction
      */
-    public function createTransaction($data)
+    public function createTransaction(array $data): array
     {
+        if (!$this->isConfigured()) {
+            return [
+                'success' => false,
+                'message' => 'Tripay tidak dikonfigurasi dengan benar'
+            ];
+        }
+
         try {
-            // Ensure data types are correct
-            $cleanData = [
+            // Validate required fields
+            $required = ['method', 'merchant_ref', 'amount', 'customer_name', 'customer_email', 'customer_phone', 'order_items'];
+            foreach ($required as $field) {
+                if (empty($data[$field])) {
+                    return [
+                        'success' => false,
+                        'message' => "Field {$field} wajib diisi"
+                    ];
+                }
+            }
+
+            // Build clean request data
+            $requestData = [
                 'method' => $data['method'],
                 'merchant_ref' => $data['merchant_ref'],
                 'amount' => (int) $data['amount'],
                 'customer_name' => $data['customer_name'],
                 'customer_email' => $data['customer_email'],
                 'customer_phone' => $data['customer_phone'],
-                'order_items' => [],
-                'expired_time' => (int) $data['expired_time']
+                'order_items' => $this->formatOrderItems($data['order_items']),
+                'expired_time' => (int) ($data['expired_time'] ?? strtotime('+24 hours')),
+                'callback_url' => $this->getCallbackUrl(),
+                'return_url' => $data['return_url'] ?? $this->getReturnUrl(),
             ];
-            
-            // Process order_items with correct data types
-            if (isset($data['order_items']) && is_array($data['order_items'])) {
-                foreach ($data['order_items'] as $item) {
-                    $cleanData['order_items'][] = [
-                        'sku' => $item['sku'],
-                        'name' => $item['name'],
-                        'price' => (int) $item['price'],
-                        'quantity' => (int) $item['quantity'],
-                        'product_url' => $item['product_url'] ?? '',
-                        'image_url' => $item['image_url'] ?? ''
-                    ];
-                }
-            }
-            
-            // Add callback URL
-            $callbackUrl = $data['callback_url'] ?? config('tripay.callback_url');
-            if (empty($callbackUrl)) {
-                // Check for ngrok URL first
-                $ngrokUrl = config('ngrok.url');
-                if ($ngrokUrl) {
-                    $appUrl = rtrim($ngrokUrl, '/');
-                } else {
-                    $appUrl = config('app.url', 'http://127.0.0.1:8000');
-                }
-                $callbackUrl = rtrim($appUrl, '/') . '/api/tripay/callback';
-            }
-            $cleanData['callback_url'] = $callbackUrl;
-            
-            // Log callback URL untuk debugging
-            \Log::info('Tripay Transaction Callback URL', [
-                'merchant_ref' => $cleanData['merchant_ref'],
-                'callback_url' => $callbackUrl,
-                'app_url' => config('app.url'),
-                'tripay_callback_config' => config('tripay.callback_url')
-            ]);
-            
-            // Add return URL
-            $returnUrl = $data['return_url'] ?? config('tripay.return_url');
-            if (empty($returnUrl)) {
-                $appUrl = config('app.url', 'http://127.0.0.1:8000');
-                $returnUrl = rtrim($appUrl, '/') . '/confirmation';
-            }
-            $cleanData['return_url'] = $returnUrl;
-            
+
             // Generate signature
-            $signature = $this->generateSignature($cleanData);
-            $cleanData['signature'] = $signature;
-            
-            // Log request data sebelum kirim
-            \Log::info('Tripay API Request', [
-                'url' => $this->baseUrl . '/transaction/create',
-                'data' => $cleanData
+            $requestData['signature'] = $this->generateSignature(
+                $requestData['merchant_ref'],
+                $requestData['amount']
+            );
+
+            Log::info('Tripay: Creating transaction', [
+                'merchant_ref' => $requestData['merchant_ref'],
+                'amount' => $requestData['amount'],
+                'method' => $requestData['method']
             ]);
-            
-            // Send to Tripay API
+
+            // Send request
             $response = Http::timeout(30)
                 ->withHeaders([
                     'Authorization' => 'Bearer ' . $this->apiKey,
                     'Content-Type' => 'application/json',
                     'Accept' => 'application/json'
                 ])
-                ->post($this->baseUrl . '/transaction/create', $cleanData);
-                
-            // Log response dari Tripay
-            \Log::info('Tripay API Response', [
+                ->post($this->baseUrl . '/transaction/create', $requestData);
+
+            $responseData = $response->json();
+
+            Log::info('Tripay: Transaction response', [
                 'status' => $response->status(),
-                'body' => $response->json()
+                'success' => $responseData['success'] ?? false
             ]);
 
-            if ($response->successful()) {
-                $responseData = $response->json();
-                
-                if (isset($responseData['success']) && $responseData['success']) {
-                    return $responseData;
-                }
+            if ($response->successful() && ($responseData['success'] ?? false)) {
+                return $responseData;
             }
 
-            $errorData = $response->json();
             return [
                 'success' => false,
-                'message' => $errorData['message'] ?? 'Failed to create transaction',
-                'error_details' => $errorData
+                'message' => $responseData['message'] ?? 'Gagal membuat transaksi',
+                'error_details' => $responseData
             ];
-            
+
         } catch (\Exception $e) {
+            Log::error('Tripay: Exception creating transaction', [
+                'error' => $e->getMessage()
+            ]);
+
             return [
                 'success' => false,
-                'message' => 'Exception: ' . $e->getMessage()
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
             ];
         }
     }
 
     /**
-     * Generate signature for API request
+     * Get transaction detail from Tripay
      */
-    private function generateSignature($data)
+    public function getTransaction(string $reference): ?array
     {
-        $amount = (int) $data['amount'];
-        $merchantRef = $data['merchant_ref'];
-        
-        $signatureString = $this->merchantCode . $merchantRef . $amount;
-        $signature = hash_hmac('sha256', $signatureString, $this->privateKey);
+        if (!$this->isConfigured()) {
+            return null;
+        }
 
-        return $signature;
-    }
-
-    /**
-     * Get transaction detail
-     */
-    public function getTransaction($reference)
-    {
         try {
-            $response = Http::withHeaders([
-                'Authorization' => 'Bearer ' . $this->apiKey,
-            ])->get($this->baseUrl . '/transaction/detail', [
-                'reference' => $reference
-            ]);
+            $response = Http::timeout(15)
+                ->withHeaders([
+                    'Authorization' => 'Bearer ' . $this->apiKey,
+                ])
+                ->get($this->baseUrl . '/transaction/detail', [
+                    'reference' => $reference
+                ]);
 
             if ($response->successful()) {
-                return $response->json()['data'] ?? null;
+                $data = $response->json();
+                return $data['data'] ?? null;
             }
 
             return null;
         } catch (\Exception $e) {
-            Log::error('Tripay Get Transaction Exception: ' . $e->getMessage());
+            Log::error('Tripay: Exception getting transaction', [
+                'reference' => $reference,
+                'error' => $e->getMessage()
+            ]);
             return null;
         }
     }
 
     /**
-     * Verify callback signature
+     * Verify callback signature from Tripay
      */
-    public function verifyCallbackSignature($data)
+    public function verifyCallbackSignature(string $jsonBody, string $signature): bool
     {
-        $signature = isset($data['signature']) ? $data['signature'] : '';
-        unset($data['signature']);
-
-        $payload = json_encode($data);
-        $calculatedSignature = hash_hmac('sha256', $payload, $this->privateKey);
-
+        $calculatedSignature = hash_hmac('sha256', $jsonBody, $this->privateKey);
         return hash_equals($calculatedSignature, $signature);
+    }
+
+    /**
+     * Generate signature for transaction
+     */
+    private function generateSignature(string $merchantRef, int $amount): string
+    {
+        $signatureString = $this->merchantCode . $merchantRef . $amount;
+        return hash_hmac('sha256', $signatureString, $this->privateKey);
+    }
+
+    /**
+     * Format order items for API
+     */
+    private function formatOrderItems(array $items): array
+    {
+        return array_map(function ($item) {
+            return [
+                'sku' => $item['sku'] ?? '',
+                'name' => $item['name'] ?? 'Product',
+                'price' => (int) ($item['price'] ?? 0),
+                'quantity' => (int) ($item['quantity'] ?? 1),
+                'product_url' => $item['product_url'] ?? '',
+                'image_url' => $item['image_url'] ?? ''
+            ];
+        }, $items);
+    }
+
+    /**
+     * Get callback URL
+     */
+    private function getCallbackUrl(): string
+    {
+        $configUrl = config('tripay.callback_url');
+        
+        if (!empty($configUrl)) {
+            return $configUrl;
+        }
+
+        return rtrim(config('app.url'), '/') . '/api/tripay/callback';
+    }
+
+    /**
+     * Get return URL
+     */
+    private function getReturnUrl(): string
+    {
+        $configUrl = config('tripay.return_url');
+        
+        if (!empty($configUrl)) {
+            return $configUrl;
+        }
+
+        return rtrim(config('app.url'), '/') . '/';
     }
 }

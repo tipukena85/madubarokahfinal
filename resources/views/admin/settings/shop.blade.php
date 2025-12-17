@@ -227,6 +227,137 @@
     </div>
 </div>
 
+<!-- Notification Settings Card -->
+<div class="row">
+    <div class="col-lg-12">
+        <div class="card shadow mb-4">
+            <div class="card-header py-3 d-flex justify-content-between align-items-center">
+                <h6 class="m-0 font-weight-bold text-primary">
+                    <i class="fas fa-bell mr-2"></i>Pengaturan Notifikasi
+                </h6>
+                @if(isset($notificationStatus))
+                <span class="badge badge-{{ $notificationStatus['success'] ? 'success' : 'danger' }}">
+                    <i class="fas fa-{{ $notificationStatus['success'] ? 'check' : 'times' }} mr-1"></i>
+                    {{ ucfirst($notificationSettings['driver'] ?? 'log') }}
+                    {{ $notificationStatus['success'] ? 'Connected' : 'Disconnected' }}
+                </span>
+                @endif
+            </div>
+            <div class="card-body">
+                <form action="{{ route('admin.settings.notification.update') }}" method="POST">
+                    @csrf
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="alert alert-info">
+                                <i class="fas fa-info-circle mr-2"></i>
+                                <strong>Mode Notifikasi:</strong>
+                                <ul class="mb-0 mt-2">
+                                    <li><strong>Log</strong> - Development, hanya mencatat ke log file</li>
+                                    <li><strong>Telegram</strong> - Testing, kirim ke bot Telegram Anda</li>
+                                    <li><strong>Fonnte</strong> - Production, kirim via WhatsApp (perlu API token)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label for="notification_driver">Driver Notifikasi <span class="text-danger">*</span></label>
+                                <select class="form-control" id="notification_driver" name="notification_driver" required>
+                                    <option value="log" {{ ($notificationSettings['driver'] ?? 'log') === 'log' ? 'selected' : '' }}>
+                                        Log (Development)
+                                    </option>
+                                    <option value="telegram" {{ ($notificationSettings['driver'] ?? '') === 'telegram' ? 'selected' : '' }}>
+                                        Telegram (Testing)
+                                    </option>
+                                    <option value="fonnte" {{ ($notificationSettings['driver'] ?? '') === 'fonnte' ? 'selected' : '' }}>
+                                        Fonnte WhatsApp (Production)
+                                    </option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Status Notifikasi</label>
+                                <div class="custom-control custom-switch mt-2">
+                                    <input type="checkbox" class="custom-control-input" id="notification_enabled" name="notification_enabled" value="1"
+                                        {{ ($notificationSettings['enabled'] ?? true) ? 'checked' : '' }}>
+                                    <label class="custom-control-label" for="notification_enabled">Aktifkan Notifikasi</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Test Notifikasi</label>
+                                <button type="button" class="btn btn-outline-info btn-block" onclick="testNotification()">
+                                    <i class="fas fa-paper-plane mr-2"></i>Kirim Test
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <hr class="my-4">
+
+                    <!-- Telegram Settings -->
+                    <div class="row" id="telegram-settings">
+                        <div class="col-md-12">
+                            <h6 class="text-info mb-3">
+                                <i class="fab fa-telegram mr-2"></i>Pengaturan Telegram
+                            </h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="telegram_bot_token">Bot Token</label>
+                                <input type="text" class="form-control" id="telegram_bot_token" name="telegram_bot_token"
+                                    value="{{ $notificationSettings['telegram_bot_token'] ?? '' }}"
+                                    placeholder="123456789:ABCDefGHI...">
+                                <small class="text-muted">Dapatkan dari @BotFather di Telegram</small>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="telegram_chat_id">Chat ID</label>
+                                <input type="text" class="form-control" id="telegram_chat_id" name="telegram_chat_id"
+                                    value="{{ $notificationSettings['telegram_chat_id'] ?? '' }}"
+                                    placeholder="123456789">
+                                <small class="text-muted">Kirim pesan ke bot, lalu ambil chat_id dari getUpdates</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Fonnte Settings -->
+                    <div class="row" id="fonnte-settings">
+                        <div class="col-md-12">
+                            <h6 class="text-success mb-3">
+                                <i class="fab fa-whatsapp mr-2"></i>Pengaturan Fonnte (WhatsApp)
+                            </h6>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label for="fonnte_api_token">API Token</label>
+                                <input type="text" class="form-control" id="fonnte_api_token" name="fonnte_api_token"
+                                    value="{{ $notificationSettings['fonnte_api_token'] ?? '' }}"
+                                    placeholder="Masukkan Fonnte API Token">
+                                <small class="text-muted">Daftar di <a href="https://fonnte.com" target="_blank">fonnte.com</a> (Gratis 1000 pesan/bulan)</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row mt-4">
+                        <div class="col-md-12">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save mr-2"></i>Simpan Pengaturan Notifikasi
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Info Card -->
 <div class="row">
     <div class="col-lg-12">
@@ -263,6 +394,48 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
+    function testNotification() {
+        Swal.fire({
+            title: 'Kirim Test Notifikasi?',
+            text: 'Akan mengirim pesan test ke driver yang aktif',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Kirim Test',
+            cancelButtonText: 'Batal',
+            showLoaderOnConfirm: true,
+            preConfirm: () => {
+                return fetch('{{ route('admin.settings.notification.test') }}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}',
+                        'Accept': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.success) {
+                        throw new Error(data.message || 'Test gagal');
+                    }
+                    return data;
+                })
+                .catch(error => {
+                    Swal.showValidationMessage(`Error: ${error.message}`);
+                });
+            },
+            allowOutsideClick: () => !Swal.isLoading()
+        }).then((result) => {
+            if (result.isConfirmed && result.value) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Berhasil!',
+                    text: result.value.message || 'Test notifikasi berhasil dikirim',
+                    timer: 3000
+                });
+            }
+        });
+    }
+
     $(document).ready(function() {
         // Format phone number inputs
         $('#phone, #whatsapp').on('input', function() {

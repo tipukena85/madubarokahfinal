@@ -13,7 +13,11 @@
 
     <!-- Fonts -->
     <link href="{{ asset('assets/sbadmin/vendor/fontawesome-free/css/all.min.css') }}" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css?family=Nunito:300,400,600,700,800&display=swap" rel="stylesheet">
+    
+    {{-- Google Fonts: Plus Jakarta Sans --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 
     <!-- Core CSS -->
     <link href="{{ asset('assets/sbadmin/css/sb-admin-2.min.css') }}" rel="stylesheet">
@@ -27,6 +31,12 @@
 
     <!-- Custom CSS for better layout -->
     <style>
+        :root {
+            --body-font: 'Plus Jakarta Sans', sans-serif;
+        }
+        body, h1, h2, h3, h4, h5, h6, .btn, .form-control, .sidebar, .navbar {
+            font-family: var(--body-font) !important;
+        }
         #wrapper {
             min-height: 100vh;
         }

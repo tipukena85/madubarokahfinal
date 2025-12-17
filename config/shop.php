@@ -7,7 +7,7 @@ return [
     'address' => 'Jl. Cut Nyak Dien, Mlati Kidul, Kota Kudus',
     'phone' => '08977136172',
     'email' => 'info@tokomadubarokah.com',
-    'logo' => 'shop/WdrA0bEN0MCFmRIaXX69ypaxROm3aKX6IkPlZy89.png',
+    'logo' => 'shop/FtMNQ76WqHQsgnExBeqG64ISmnZ4ZBSpV96I46WO.png',
 
     // Social Media
     'whatsapp' => '628977136172',

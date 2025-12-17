@@ -6,12 +6,44 @@
 {{-- Font Awesome CDN sebagai fallback --}}
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
 
+{{-- Google Fonts: Plus Jakarta Sans --}}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
 <style>
+    :root {
+        --primary-orange: #F59E0B; /* Amber 500 */
+        --dark-orange: #D97706;    /* Amber 600 */
+        --light-orange: #FEF3C7;   /* Amber 100 */
+        --dark-text: #1F2937;      /* Gray 800 */
+    }
+
     body,
     html {
         height: 100%;
         margin: 0;
         overflow: hidden;
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
+    }
+    
+    /* Utility Classes */
+    .text-orange { color: var(--primary-orange) !important; }
+    .bg-orange { background-color: var(--primary-orange) !important; }
+    .bg-orange-light { background-color: var(--light-orange) !important; }
+    .text-gelap { color: var(--dark-text) !important; }
+
+    .btn-orange {
+        background-color: var(--primary-orange);
+        border-color: var(--primary-orange);
+        color: white;
+        transition: all 0.3s;
+    }
+    .btn-orange:hover {
+        background-color: var(--dark-orange);
+        border-color: var(--dark-orange);
+        color: white;
+        transform: translateY(-2px);
     }
 
     .background-container {

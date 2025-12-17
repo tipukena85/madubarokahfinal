@@ -3,84 +3,99 @@
 @section('title', 'Daftar')
 
 @section('content')
-<div class="card">
-    <div class="card-header">
-        <i class="fas fa-honey-pot honey-icon"></i>
-        <h3>DAFTAR</h3>
-        <p>Silahkan daftar terlebih dahulu untuk mulai berbelanja.</p>
+<div class="d-flex flex-column h-100 justify-content-center py-4">
+    <div class="mb-4 text-center">
+        <div class="icon-circle bg-orange-light text-orange mx-auto mb-3" style="width: 80px; height: 80px; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+            <i class="fas fa-user-plus fa-3x"></i>
+        </div>
+        <h2 class="font-weight-bold text-gelap">Buat Akun Baru</h2>
+        <p class="text-muted">Bergabung dan nikmati kemudahan berbelanja</p>
     </div>
-    <div class="card-body">
-        <form id="registerForm" class="user">
-            @csrf
-            <div class="form-group">
-                <label for="username" class="form-label">
-                    <i class="fas fa-user"></i> Username
-                </label>
-                <input type="text" class="form-control form-control-user" id="username" name="username"
-                    placeholder="Masukkan username" required>
-                <div class="invalid-feedback">Username wajib diisi.</div>
+
+    <form id="registerForm" class="user">
+        @csrf
+        <div class="form-group mb-3">
+            <label for="nama" class="font-weight-bold small text-uppercase text-muted">Nama Lengkap</label>
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <span class="input-group-text bg-light border-right-0 rounded-left text-muted">
+                        <i class="fas fa-id-card"></i>
+                    </span>
+                </div>
+                <input type="text" class="form-control bg-light border-left-0 rounded-right" id="nama" name="nama"
+                    placeholder="Masukkan nama lengkap" required>
             </div>
-            
-            <div class="form-group">
-                <label for="password" class="form-label">
-                    <i class="fas fa-lock"></i> Password
-                </label>
-                <div class="input-group">
-                    <input type="password" class="form-control form-control-user" id="password" name="password"
-                        placeholder="Masukkan password" required>
-                    <div class="input-group-append">
-                        <button class="btn btn-outline-secondary" type="button" id="togglePassword">
-                            <i class="fas fa-eye"></i>
-                        </button>
-                    </div>
-                    <div class="invalid-feedback">Password wajib diisi.</div>
+            <div class="invalid-feedback">Nama lengkap wajib diisi.</div>
+        </div>
+        
+        <div class="form-group mb-3">
+            <label for="username" class="font-weight-bold small text-uppercase text-muted">Username</label>
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <span class="input-group-text bg-light border-right-0 rounded-left text-muted">
+                        <i class="fas fa-user"></i>
+                    </span>
+                </div>
+                <input type="text" class="form-control bg-light border-left-0 rounded-right" id="username" name="username"
+                    placeholder="Buat username anda" required>
+            </div>
+            <div class="invalid-feedback">Username wajib diisi.</div>
+        </div>
+
+        <div class="form-group mb-3">
+            <label for="nohp" class="font-weight-bold small text-uppercase text-muted">Nomor WhatsApp / HP</label>
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <span class="input-group-text bg-light border-right-0 rounded-left text-muted">
+                        <i class="fas fa-phone"></i>
+                    </span>
+                </div>
+                <input type="tel" class="form-control bg-light border-left-0 rounded-right" id="nohp" name="nohp"
+                    placeholder="Contoh: 08123456789" required>
+            </div>
+            <div class="invalid-feedback">No HP wajib diisi.</div>
+        </div>
+        
+        <div class="form-group mb-3">
+            <label for="password" class="font-weight-bold small text-uppercase text-muted">Password</label>
+            <div class="input-group">
+                <div class="input-group-prepend">
+                    <span class="input-group-text bg-light border-right-0 rounded-left text-muted">
+                        <i class="fas fa-lock"></i>
+                    </span>
+                </div>
+                <input type="password" class="form-control bg-light border-left-0 border-right-0" id="password" name="password"
+                    placeholder="Buat password (min. 6 karakter)" required>
+                <div class="input-group-append">
+                    <button class="btn btn-light border-left-0 rounded-right text-muted" type="button" id="togglePassword">
+                        <i class="fas fa-eye"></i>
+                    </button>
                 </div>
             </div>
+            <div class="invalid-feedback">Password wajib diisi.</div>
+        </div>
 
-            <div class="form-group">
-                <label for="nama" class="form-label">
-                    <i class="fas fa-id-card"></i> Nama Lengkap
-                </label>
-                <input type="text" class="form-control form-control-user" id="nama" name="nama"
-                    placeholder="Masukkan nama lengkap" required>
-                <div class="invalid-feedback">Nama lengkap wajib diisi.</div>
-            </div>
-            
-            <div class="form-group">
-                <label for="nohp" class="form-label">
-                    <i class="fas fa-phone"></i> No HP
-                </label>
-                <input type="tel" class="form-control form-control-user" id="nohp" name="nohp"
-                    placeholder="Contoh: 08123456789" required>
-                <div class="invalid-feedback">No HP wajib diisi.</div>
-            </div>
-            
-            <div class="form-group">
-                <label for="alamat" class="form-label">
-                    <i class="fas fa-map-marker-alt"></i> Alamat
-                </label>
-                <textarea class="form-control" id="alamat" name="alamat" rows="3" 
-                    placeholder="Masukkan alamat lengkap" required></textarea>
-                <div class="invalid-feedback">Alamat wajib diisi.</div>
-            </div>
-            
-            <div class="d-flex justify-content-between">
-                <button type="submit" class="btn btn-primary btn-user btn-block flex-grow-1 m-1" id="submitBtn">
-                    <span id="submitBtnText">
-                        <i class="fas fa-user-plus"></i> Daftar
-                    </span>
-                </button>
-                <a href="{{ route('login') }}" class="btn btn-secondary btn-user btn-block flex-grow-1 m-1">
-                    <i class="fas fa-sign-in-alt"></i> Masuk
-                </a>
-            </div>
-        </form>
-    </div>
-    <div class="card-footer text-center mt-2">
-        <small class="text-muted">
-            Dengan mendaftar, Anda menyetujui <a href="#" class="text-decoration-none">syarat & ketentuan</a> kami.
-        </small>
-    </div>
+        <div class="form-group mb-4">
+            <label for="alamat" class="font-weight-bold small text-uppercase text-muted">Alamat Lengkap</label>
+            <textarea class="form-control bg-light" id="alamat" name="alamat" rows="2" 
+                placeholder="Masukkan alamat lengkap pengiriman" required></textarea>
+            <div class="invalid-feedback">Alamat wajib diisi.</div>
+        </div>
+        
+        <button type="submit" class="btn btn-orange btn-block btn-lg shadow-sm font-weight-bold mb-3" id="submitBtn">
+            <span id="submitBtnText">DAFTAR SEKARANG</span>
+        </button>
+
+        <div class="text-center text-muted small">
+            Dengan mendaftar, Anda menyetujui <a href="#" class="text-orange text-decoration-none">Syarat & Ketentuan</a> kami.
+        </div>
+        
+        <hr class="my-4">
+        
+        <div class="text-center text-muted">
+            Sudah punya akun? <a href="{{ route('login') }}" class="text-orange font-weight-bold text-decoration-none">Masuk Disini</a>
+        </div>
+    </form>
 </div>
 @endsection
 
@@ -88,7 +103,18 @@
 <script>
 $(document).ready(function() {
     // Toggle password visibility
-    togglePasswordVisibility('#togglePassword', '#password');
+    $('#togglePassword').click(function() {
+        const passwordInput = $('#password');
+        const icon = $(this).find('i');
+        
+        if (passwordInput.attr('type') === 'password') {
+            passwordInput.attr('type', 'text');
+            icon.removeClass('fa-eye').addClass('fa-eye-slash');
+        } else {
+            passwordInput.attr('type', 'password');
+            icon.removeClass('fa-eye-slash').addClass('fa-eye');
+        }
+    });
     
     // Register form submission
     $('#registerForm').on('submit', function(e) {
@@ -114,14 +140,19 @@ $(document).ready(function() {
                         text: response.message,
                         showConfirmButton: true,
                         confirmButtonText: 'Login Sekarang',
-                        confirmButtonColor: '#FFA500'
+                        confirmButtonColor: '#F59E0B'
                     }).then(function(result) {
                         if (result.isConfirmed) {
                             window.location.href = '{{ route("login") }}';
                         }
                     });
                 } else {
-                    showNotification(response.message, 'error', 'Registrasi Gagal');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Registrasi Gagal',
+                        text: response.message,
+                        confirmButtonColor: '#F59E0B'
+                    });
                 }
             },
             error: function(xhr) {
@@ -136,12 +167,17 @@ $(document).ready(function() {
                     }
                 }
                 
-                showNotification(errorMessage, 'error', 'Registrasi Gagal');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Oops...',
+                    text: errorMessage,
+                    confirmButtonColor: '#F59E0B'
+                });
             },
             complete: function() {
                 // Re-enable submit button
                 $submitBtn.prop('disabled', false);
-                $submitBtnText.html('<i class="fas fa-user-plus"></i> Daftar');
+                $submitBtnText.text('DAFTAR SEKARANG');
             }
         });
     });
@@ -157,53 +193,6 @@ $(document).ready(function() {
         }
         $(this).val(value);
     });
-    
-    // Real-time validation
-    $('#registerForm input, #registerForm textarea').on('blur', function() {
-        validateField($(this));
-    });
-    
-    function validateField($field) {
-        const value = $field.val().trim();
-        const fieldName = $field.attr('name');
-        let isValid = true;
-        let message = '';
-        
-        if (!value) {
-            isValid = false;
-            message = 'Field ini wajib diisi.';
-        } else {
-            switch(fieldName) {
-                case 'username':
-                    if (value.length < 3) {
-                        isValid = false;
-                        message = 'Username minimal 3 karakter.';
-                    }
-                    break;
-                case 'password':
-                    if (value.length < 6) {
-                        isValid = false;
-                        message = 'Password minimal 6 karakter.';
-                    }
-                    break;
-                case 'nohp':
-                    if (value.length < 10 || value.length > 15) {
-                        isValid = false;
-                        message = 'No HP harus 10-15 digit.';
-                    }
-                    break;
-            }
-        }
-        
-        if (isValid) {
-            $field.removeClass('is-invalid').addClass('is-valid');
-        } else {
-            $field.removeClass('is-valid').addClass('is-invalid');
-            $field.siblings('.invalid-feedback').text(message);
-        }
-        
-        return isValid;
-    }
 });
 </script>
 @endpush

@@ -126,6 +126,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::prefix('settings')->name('settings.')->group(function () {
         Route::get('/shop', [\App\Http\Controllers\Admin\ShopSettingsController::class, 'index'])->name('shop');
         Route::post('/shop', [\App\Http\Controllers\Admin\ShopSettingsController::class, 'update'])->name('shop.update');
+        Route::post('/notification', [\App\Http\Controllers\Admin\ShopSettingsController::class, 'updateNotification'])->name('notification.update');
+        Route::post('/notification/test', [\App\Http\Controllers\Admin\ShopSettingsController::class, 'testNotification'])->name('notification.test');
     });
 
     // admin.laporan.pdf
@@ -167,6 +169,7 @@ Route::middleware(['auth', 'role:pembeli'])->name('frontend.')->group(function (
         Route::get('/', [\App\Http\Controllers\HistoryController::class, 'index'])->name('index');
         Route::get('/{transaksi}', [\App\Http\Controllers\HistoryController::class, 'detail'])->name('detail');
         Route::post('/{transaksi}/confirm-receipt', [\App\Http\Controllers\HistoryController::class, 'confirmReceipt'])->name('confirmReceipt');
+        Route::post('/{transaksi}/cancel', [\App\Http\Controllers\HistoryController::class, 'cancelOrder'])->name('cancel');
     });
 
     // Shipping calculation for frontend
@@ -187,12 +190,10 @@ Route::middleware(['auth', 'role:pembeli'])->prefix('api')->name('api.')->group(
 });
 
 // ============================================================================
-// TRIPAY CALLBACK ROUTES (No Auth Required)
+// TRIPAY RETURN ROUTE (Browser redirect after payment)
 // ============================================================================
-Route::prefix('api/tripay')->name('api.tripay.')->group(function () {
-    Route::post('/callback', [\App\Http\Controllers\Api\TripayCallbackController::class, 'callback'])->name('callback');
-    Route::get('/return', [\App\Http\Controllers\Api\TripayCallbackController::class, 'return'])->name('return');
-});
+Route::get('/payment/return', [\App\Http\Controllers\Api\TripayCallbackController::class, 'return'])
+    ->name('tripay.return');
 
 // ============================================================================
 // SHARED SHIPPING ROUTES (untuk admin dan pembeli)
@@ -202,6 +203,11 @@ Route::middleware('auth')->prefix('shipping')->name('shipping.')->group(function
     Route::get('/provinces', [ShippingController::class, 'getProvinces'])->name('provinces');
     // This route can be used by both admin and pembeli
     Route::post('/calculate', [ShippingController::class, 'calculateCost'])->name('calculate');
+    
+    // Tracking routes (Cek Resi)
+    Route::post('/track', [ShippingController::class, 'trackWaybill'])->name('track');
+    Route::get('/tracking-couriers', [ShippingController::class, 'getSupportedTrackingCouriers'])->name('tracking.couriers');
+    Route::get('/test-tracking-api', [ShippingController::class, 'testTrackingApi'])->name('tracking.test');
 });
 
 // ============================================================================

@@ -5,179 +5,229 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Transaksi;
 use App\Models\Pembayaran;
-use App\Models\Pengiriman;
+use App\Services\TripayService;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 
 class TripayCallbackController extends Controller
 {
+    private TripayService $tripayService;
+    private NotificationService $notificationService;
+
+    public function __construct(TripayService $tripayService, NotificationService $notificationService)
+    {
+        $this->tripayService = $tripayService;
+        $this->notificationService = $notificationService;
+    }
+
     /**
      * Handle callback from Tripay
      */
-    public function callback(Request $request)
+    public function callback(Request $request): JsonResponse
     {
-        // Log EVERYTHING for debugging
-        $logData = [
-            'timestamp' => now()->toIso8601String(),
-            'method' => $request->method(),
-            'url' => $request->fullUrl(),
-            'headers' => $request->headers->all(),
-            'body' => $request->all(),
-            'raw_body' => $request->getContent(),
-            'ip' => $request->ip()
-        ];
-        
-        Log::channel('daily')->info('=== TRIPAY CALLBACK RECEIVED ===', $logData);
-        
-        // Also log to PHP error log for immediate visibility
-        error_log('TRIPAY CALLBACK: ' . json_encode($logData));
+        Log::info('Tripay Callback: Received', [
+            'ip' => $request->ip(),
+            'method' => $request->method()
+        ]);
 
         try {
-            // Get and validate signature
-            $callbackSignature = $request->header('X-Callback-Signature');
-            if (!$callbackSignature) {
-                Log::error('Tripay Callback: Missing signature header');
-                return response()->json(['success' => false, 'message' => 'Missing signature'], 400);
+            // Validate signature
+            $signature = $request->header('X-Callback-Signature');
+            if (!$signature) {
+                Log::warning('Tripay Callback: Missing signature');
+                return $this->errorResponse('Missing signature', 400);
             }
+
+            $jsonBody = $request->getContent();
             
-            // Get raw JSON for signature verification
-            $json = $request->getContent();
-            $privateKey = config('tripay.private_key');
-            $calculatedSignature = hash_hmac('sha256', $json, $privateKey);
-            
-            // Compare signatures
-            if (!hash_equals($calculatedSignature, $callbackSignature)) {
-                Log::error('Tripay Callback: Invalid signature', [
-                    'received' => $callbackSignature,
-                    'calculated' => $calculatedSignature
-                ]);
-                return response()->json(['success' => false, 'message' => 'Invalid signature'], 400);
+            if (!$this->tripayService->verifyCallbackSignature($jsonBody, $signature)) {
+                Log::warning('Tripay Callback: Invalid signature');
+                return $this->errorResponse('Invalid signature', 400);
             }
-            
+
             // Parse callback data
-            $callbackData = json_decode($json, true);
-            $reference = $callbackData['reference'] ?? null;
-            $merchantRef = $callbackData['merchant_ref'] ?? null;
-            $status = $callbackData['status'] ?? null;
+            $data = json_decode($jsonBody, true);
             
-            Log::info('Tripay Callback Data', [
+            if (json_last_error() !== JSON_ERROR_NONE) {
+                Log::error('Tripay Callback: Invalid JSON');
+                return $this->errorResponse('Invalid JSON', 400);
+            }
+
+            $reference = $data['reference'] ?? null;
+            $merchantRef = $data['merchant_ref'] ?? null;
+            $status = $data['status'] ?? null;
+
+            Log::info('Tripay Callback: Processing', [
                 'reference' => $reference,
                 'merchant_ref' => $merchantRef,
-                'status' => $status,
-                'payment_method' => $callbackData['payment_method'] ?? null,
-                'total_amount' => $callbackData['total_amount'] ?? null
+                'status' => $status
             ]);
-            
+
             // Find transaction
-            $transaksi = null;
-            
-            // Try find by merchant_ref first
-            if ($merchantRef) {
-                $transaksi = Transaksi::where('merchant_ref', $merchantRef)->first();
-            }
-            
-            // If not found, try by reference in pembayaran table
-            if (!$transaksi && $reference) {
-                $pembayaran = Pembayaran::where('reference', $reference)->first();
-                if ($pembayaran) {
-                    $transaksi = Transaksi::find($pembayaran->id_transaksi);
-                }
-            }
-            
+            $transaksi = $this->findTransaction($merchantRef, $reference);
+
             if (!$transaksi) {
                 Log::error('Tripay Callback: Transaction not found', [
                     'merchant_ref' => $merchantRef,
                     'reference' => $reference
                 ]);
-                return response()->json(['success' => false, 'message' => 'Transaction not found'], 404);
+                return $this->errorResponse('Transaction not found', 404);
             }
+
+            // Process the callback
+            $this->processCallback($transaksi, $data, $status);
+
+            Log::info('Tripay Callback: Success', [
+                'merchant_ref' => $transaksi->merchant_ref,
+                'status' => $status
+            ]);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Callback processed successfully'
+            ]);
+
+        } catch (\Exception $e) {
+            Log::error('Tripay Callback: Exception', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return $this->errorResponse('Internal server error', 500);
+        }
+    }
+
+    /**
+     * Handle return redirect from Tripay
+     */
+    public function return(Request $request)
+    {
+        $merchantRef = $request->get('merchant_ref');
+        
+        if ($merchantRef) {
+            $transaksi = Transaksi::where('merchant_ref', $merchantRef)->first();
             
-            // Process payment update
-            DB::beginTransaction();
-            try {
-                // Update or create payment record
-                $pembayaran = Pembayaran::updateOrCreate(
-                    ['id_transaksi' => $transaksi->id],
-                    [
-                        'reference' => $reference,
-                        'metode' => $callbackData['payment_method'] ?? $callbackData['payment_method_code'] ?? 'UNKNOWN',
-                        'total_bayar' => $callbackData['total_amount'] ?? $transaksi->total_harga,
-                        'status' => $this->mapTripayStatus($status),
-                        'waktu_bayar' => $status === 'PAID' ? now() : null,
-                        'payment_type' => 'tripay',
-                        'callback_data' => json_encode($callbackData)
-                    ]
-                );
-                
-                // Update transaction status
-                if ($status === 'PAID') {
+            if ($transaksi) {
+                return redirect()->route('frontend.history.detail', $transaksi->id);
+            }
+        }
+
+        return redirect()->route('frontend.history.index');
+    }
+
+    /**
+     * Find transaction by merchant_ref or reference
+     */
+    private function findTransaction(?string $merchantRef, ?string $reference): ?Transaksi
+    {
+        if ($merchantRef) {
+            $transaksi = Transaksi::where('merchant_ref', $merchantRef)->first();
+            if ($transaksi) {
+                return $transaksi;
+            }
+        }
+
+        if ($reference) {
+            $pembayaran = Pembayaran::where('reference', $reference)->first();
+            if ($pembayaran) {
+                return Transaksi::find($pembayaran->id_transaksi);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Process the callback and update records
+     */
+    private function processCallback(Transaksi $transaksi, array $data, string $status): void
+    {
+        DB::transaction(function () use ($transaksi, $data, $status) {
+            // Update or create payment record
+            Pembayaran::updateOrCreate(
+                ['id_transaksi' => $transaksi->id],
+                [
+                    'reference' => $data['reference'] ?? null,
+                    'metode' => $data['payment_method'] ?? $data['payment_method_code'] ?? 'UNKNOWN',
+                    'total_bayar' => $data['total_amount'] ?? $transaksi->total_harga,
+                    'status' => $this->mapStatus($status),
+                    'waktu_bayar' => $status === 'PAID' ? now() : null,
+                    'payment_type' => 'tripay',
+                    'callback_data' => json_encode($data)
+                ]
+            );
+
+            // Update transaction based on status
+            switch ($status) {
+                case 'PAID':
                     $transaksi->update(['status' => 'dibayar']);
                     
-                    // Update shipping status
                     if ($transaksi->pengiriman) {
                         $transaksi->pengiriman->update(['status' => 'diproses']);
                     }
                     
-                    Log::info('Payment confirmed for transaction', [
-                        'merchant_ref' => $transaksi->merchant_ref,
-                        'reference' => $reference
-                    ]);
-                } elseif (in_array($status, ['FAILED', 'EXPIRED'])) {
-                    $transaksi->update(['status' => 'batal']);
-                    
-                    // Return stock
-                    foreach ($transaksi->detailTransaksi as $detail) {
-                        if ($detail->produk) {
-                            $detail->produk->increment('stok', $detail->jumlah);
-                        }
+                    // Send notification for successful payment
+                    try {
+                        $this->notificationService->sendPaymentSuccessNotification($transaksi);
+                    } catch (\Exception $e) {
+                        Log::warning('Failed to send payment notification via callback: ' . $e->getMessage());
                     }
+                    break;
+
+                case 'FAILED':
+                case 'EXPIRED':
+                    $transaksi->update(['status' => 'batal']);
+                    $this->returnStock($transaksi);
                     
-                    Log::info('Payment failed/expired for transaction', [
-                        'merchant_ref' => $transaksi->merchant_ref,
-                        'status' => $status
-                    ]);
-                }
-                
-                DB::commit();
-                
-                // Return success response
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Callback processed successfully'
-                ]);
-                
-            } catch (\Exception $e) {
-                DB::rollback();
-                throw $e;
+                    // Send notification for failed/expired payment
+                    try {
+                        $reason = $status === 'EXPIRED' ? 'Pembayaran telah kedaluwarsa' : 'Pembayaran gagal';
+                        $this->notificationService->sendCancellationNotification($transaksi, $reason, 'system');
+                    } catch (\Exception $e) {
+                        Log::warning('Failed to send cancellation notification via callback: ' . $e->getMessage());
+                    }
+                    break;
             }
-            
-        } catch (\Exception $e) {
-            Log::error('Tripay Callback Error', [
-                'error' => $e->getMessage(),
-                'trace' => $e->getTraceAsString()
-            ]);
-            
-            return response()->json([
-                'success' => false,
-                'message' => 'Internal server error'
-            ], 500);
+        });
+    }
+
+    /**
+     * Return stock for cancelled orders
+     */
+    private function returnStock(Transaksi $transaksi): void
+    {
+        foreach ($transaksi->detailTransaksi as $detail) {
+            if ($detail->produk) {
+                $detail->produk->increment('stok', $detail->jumlah);
+            }
         }
     }
-    
+
     /**
-     * Map Tripay status to our system
+     * Map Tripay status to internal status
      */
-    private function mapTripayStatus($tripayStatus)
+    private function mapStatus(string $tripayStatus): string
     {
-        $map = [
-            'UNPAID' => 'pending',
+        return match ($tripayStatus) {
             'PAID' => 'berhasil',
             'FAILED' => 'gagal',
             'EXPIRED' => 'expired',
-            'REFUND' => 'refund'
-        ];
-        
-        return $map[$tripayStatus] ?? 'pending';
+            'REFUND' => 'refund',
+            default => 'pending'
+        };
+    }
+
+    /**
+     * Return error response
+     */
+    private function errorResponse(string $message, int $status): JsonResponse
+    {
+        return response()->json([
+            'success' => false,
+            'message' => $message
+        ], $status);
     }
 }

@@ -11,12 +11,24 @@ class RajaOngkirService
 {
     private $apiKey;
     private $baseUrl;
+    private $baseUrlV2;
+    private $binderbyteApiKey;
     private $courierTimeouts;
+
+    // Supported couriers for waybill tracking
+    private $supportedTrackingCouriers = [
+        'jne', 'pos', 'tiki', 'wahana', 'jnt', 'sicepat', 
+        'ninja', 'lion', 'anteraja', 'ide', 'sap'
+    ];
 
     public function __construct()
     {
         $this->apiKey = config('services.rajaongkir.api_key');
+        $this->binderbyteApiKey = config('services.binderbyte.api_key');
+        // Legacy API for cost calculation (starter)
         $this->baseUrl = 'https://api.rajaongkir.com/starter';
+        // New API V2 for tracking (supports starter plan)
+        $this->baseUrlV2 = 'https://rajaongkir.komerce.id/api/v1';
         
         // Track courier timeout history for optimization
         $this->courierTimeouts = Cache::get('courier_timeouts', []);
@@ -998,6 +1010,353 @@ class RajaOngkirService
                     return [
                         'success' => false,
                         'message' => 'API Error: ' . ($data['rajaongkir']['status']['description'] ?? 'Unknown error'),
+                        'response_time' => round($executionTime, 2) . 's'
+                    ];
+                }
+            } else {
+                return [
+                    'success' => false,
+                    'message' => 'HTTP Error: ' . $response->status(),
+                    'response_time' => round($executionTime, 2) . 's'
+                ];
+            }
+            
+        } catch (\Exception $e) {
+            $executionTime = microtime(true) - $startTime;
+            
+            return [
+                'success' => false,
+                'message' => 'Connection Error: ' . $e->getMessage(),
+                'response_time' => round($executionTime, 2) . 's'
+            ];
+        }
+    }
+
+    /**
+     * Track shipment using waybill number (Cek Resi)
+     * Uses Binderbyte API as primary, fallback to RajaOngkir API V2
+     * 
+     * @param string $awb Airway Bill / Nomor Resi
+     * @param string $courier Courier code (jne, pos, tiki, jnt, sicepat, etc)
+     * @return array
+     */
+    public function trackWaybill($awb, $courier)
+    {
+        $startTime = microtime(true);
+        
+        // Normalize courier code
+        $courier = strtolower(trim($courier));
+        
+        // Map common courier variations (database format -> API format)
+        $courierMap = [
+            'j&t' => 'jnt',
+            'j&t express' => 'jnt',
+            'jnt express' => 'jnt',
+            'j & t' => 'jnt',
+            'ninja express' => 'ninja',
+            'ninja xpress' => 'ninja',
+            'lion parcel' => 'lion',
+            'lionparcel' => 'lion',
+            'id express' => 'ide',
+            'idexpress' => 'ide',
+            'sicepat ekspres' => 'sicepat',
+            'sicepat express' => 'sicepat',
+            'anter aja' => 'anteraja',
+            'pos indonesia' => 'pos',
+            'wahana prestasi logistik' => 'wahana',
+            'sap express' => 'sap',
+            'sapexpress' => 'sap',
+        ];
+        
+        $originalCourier = $courier;
+        if (isset($courierMap[$courier])) {
+            $courier = $courierMap[$courier];
+        }
+
+        // Validate AWB number
+        if (empty($awb) || strlen($awb) < 5) {
+            return [
+                'success' => false,
+                'message' => 'Nomor resi tidak valid'
+            ];
+        }
+
+        // Try Binderbyte API first (more reliable)
+        if (!empty($this->binderbyteApiKey)) {
+            $result = $this->trackWithBinderbyte($awb, $courier);
+            if ($result['success']) {
+                return $result;
+            }
+            \Log::info('Binderbyte tracking failed, trying RajaOngkir', [
+                'awb' => $awb,
+                'courier' => $courier,
+                'error' => $result['message'] ?? 'Unknown'
+            ]);
+        }
+
+        // Fallback to RajaOngkir API V2
+        return $this->trackWithRajaOngkir($awb, $courier, $originalCourier, $startTime);
+    }
+
+    /**
+     * Track using Binderbyte API
+     */
+    private function trackWithBinderbyte($awb, $courier)
+    {
+        $startTime = microtime(true);
+        
+        // Binderbyte supported couriers
+        $binderbyteSupported = ['jne', 'pos', 'jnt', 'sicepat', 'tiki', 'anteraja', 'wahana', 'ninja', 'lion'];
+        
+        if (!in_array($courier, $binderbyteSupported)) {
+            return [
+                'success' => false,
+                'message' => "Kurir '{$courier}' tidak didukung oleh Binderbyte"
+            ];
+        }
+
+        \Log::info('Binderbyte tracking request started', [
+            'awb' => $awb,
+            'courier' => $courier
+        ]);
+
+        try {
+            $response = Http::timeout(15)
+                ->connectTimeout(10)
+                ->get('https://api.binderbyte.com/v1/track', [
+                    'api_key' => $this->binderbyteApiKey,
+                    'courier' => $courier,
+                    'awb' => $awb
+                ]);
+
+            $executionTime = microtime(true) - $startTime;
+
+            \Log::info('Binderbyte tracking response', [
+                'status' => $response->status(),
+                'execution_time' => round($executionTime, 2) . 's'
+            ]);
+
+            if (!$response->successful()) {
+                return [
+                    'success' => false,
+                    'message' => 'Gagal menghubungi server Binderbyte. Status: ' . $response->status()
+                ];
+            }
+
+            $data = $response->json();
+
+            if (!isset($data['status']) || $data['status'] !== 200) {
+                return [
+                    'success' => false,
+                    'message' => $data['message'] ?? 'Resi tidak ditemukan'
+                ];
+            }
+
+            // Transform Binderbyte response to match our format
+            $trackingData = $data['data'] ?? [];
+            $summary = $trackingData['summary'] ?? [];
+            $history = $trackingData['history'] ?? [];
+
+            // Convert history to manifest format
+            $manifest = array_map(function($item) {
+                $desc = $item['desc'] ?? '';
+                $location = $item['location'] ?? '';
+                
+                // Extract location from description if location is empty
+                // Pattern: [LOCATION] or [CITY, DETAIL]
+                if (empty($location) && preg_match('/\[([^\]]+)\]/', $desc, $matches)) {
+                    $location = $matches[1];
+                    // Clean up description by removing duplicate location info
+                    $desc = preg_replace('/\s*\[[^\]]+\]\s*\[[^\]]+\]\s*$/', '', $desc);
+                    $desc = preg_replace('/\s*\[[^\]]+\]\s*$/', '', $desc);
+                }
+                
+                return [
+                    'manifest_date' => isset($item['date']) ? explode(' ', $item['date'])[0] : '',
+                    'manifest_time' => isset($item['date']) ? (explode(' ', $item['date'])[1] ?? '') : '',
+                    'manifest_description' => trim($desc),
+                    'city_name' => $location
+                ];
+            }, $history);
+
+            \Log::info('Binderbyte tracking success', [
+                'awb' => $awb,
+                'status' => $summary['status'] ?? 'Unknown',
+                'execution_time' => round($executionTime, 2) . 's'
+            ]);
+
+            return [
+                'success' => true,
+                'source' => 'binderbyte',
+                'data' => [
+                    'delivered' => strtoupper($summary['status'] ?? '') === 'DELIVERED',
+                    'summary' => [
+                        'courier_code' => $courier,
+                        'courier_name' => $summary['courier'] ?? strtoupper($courier),
+                        'waybill_number' => $summary['awb'] ?? $awb,
+                        'service_code' => $summary['service'] ?? '',
+                        'status' => $summary['status'] ?? '',
+                        'waybill_date' => $summary['date'] ?? '',
+                        'shipper_name' => $trackingData['detail']['shipper'] ?? '',
+                        'receiver_name' => $trackingData['detail']['receiver'] ?? '',
+                        'origin' => $trackingData['detail']['origin'] ?? '',
+                        'destination' => $trackingData['detail']['destination'] ?? ''
+                    ],
+                    'manifest' => $manifest
+                ],
+                'execution_time' => $executionTime
+            ];
+
+        } catch (\Exception $e) {
+            \Log::error('Binderbyte tracking error', ['error' => $e->getMessage()]);
+            return [
+                'success' => false,
+                'message' => 'Error Binderbyte: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Track using RajaOngkir API V2
+     */
+    private function trackWithRajaOngkir($awb, $courier, $originalCourier, $startTime)
+    {
+        \Log::info('RajaOngkir tracking request started', [
+            'awb' => $awb,
+            'original_courier' => $originalCourier,
+            'mapped_courier' => $courier
+        ]);
+        
+        try {
+            if (empty($this->apiKey)) {
+                return [
+                    'success' => false,
+                    'message' => 'API key RajaOngkir tidak dikonfigurasi'
+                ];
+            }
+
+            if (!in_array($courier, $this->supportedTrackingCouriers)) {
+                return [
+                    'success' => false,
+                    'message' => "Kurir '{$courier}' tidak didukung untuk tracking"
+                ];
+            }
+
+            $trackingUrl = $this->baseUrlV2 . '/track/waybill?' . http_build_query([
+                'awb' => $awb,
+                'courier' => $courier
+            ]);
+            
+            $response = Http::timeout(15)
+                ->connectTimeout(10)
+                ->retry(2, 500)
+                ->withHeaders(['key' => $this->apiKey])
+                ->post($trackingUrl);
+
+            $executionTime = microtime(true) - $startTime;
+
+            if (!$response->successful()) {
+                return [
+                    'success' => false,
+                    'message' => 'Gagal menghubungi server RajaOngkir. Status: ' . $response->status()
+                ];
+            }
+
+            $data = $response->json();
+            
+            if (isset($data['meta']['code']) && $data['meta']['code'] !== 200) {
+                $apiMessage = $data['meta']['message'] ?? '';
+                $userMessage = 'Resi tidak ditemukan';
+                
+                if (stripos($apiMessage, 'Invalid Awb') !== false) {
+                    $userMessage = "Nomor resi '{$awb}' tidak ditemukan untuk kurir " . strtoupper($courier) . ". Pastikan nomor resi dan kurir sudah benar.";
+                }
+                
+                return [
+                    'success' => false,
+                    'message' => $userMessage
+                ];
+            }
+
+            if (!isset($data['data']) || empty($data['data'])) {
+                return [
+                    'success' => false,
+                    'message' => 'Data tracking tidak ditemukan'
+                ];
+            }
+
+            $trackingData = $data['data'];
+
+            return [
+                'success' => true,
+                'source' => 'rajaongkir',
+                'data' => [
+                    'delivered' => $trackingData['delivered'] ?? false,
+                    'summary' => $trackingData['summary'] ?? null,
+                    'details' => $trackingData['details'] ?? null,
+                    'delivery_status' => $trackingData['delivery_status'] ?? null,
+                    'manifest' => $trackingData['manifest'] ?? []
+                ],
+                'execution_time' => $executionTime
+            ];
+
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => 'Terjadi kesalahan: ' . $e->getMessage()
+            ];
+        }
+    }
+
+    /**
+     * Get list of supported couriers for tracking
+     */
+    public function getSupportedTrackingCouriers()
+    {
+        return $this->supportedTrackingCouriers;
+    }
+
+    /**
+     * Test API V2 connectivity for tracking
+     */
+    public function testTrackingApiConnectivity()
+    {
+        $startTime = microtime(true);
+        
+        try {
+            if (empty($this->apiKey)) {
+                return [
+                    'success' => false,
+                    'message' => 'API key tidak dikonfigurasi'
+                ];
+            }
+            
+            // Test with a simple destination search
+            $response = Http::timeout(10)
+                ->withHeaders(['key' => $this->apiKey])
+                ->get($this->baseUrlV2 . '/destination/domestic-destination', [
+                    'search' => 'Jakarta',
+                    'limit' => 1
+                ]);
+                
+            $executionTime = microtime(true) - $startTime;
+            
+            if ($response->successful()) {
+                $data = $response->json();
+                
+                if (isset($data['meta']['code']) && $data['meta']['code'] === 200) {
+                    return [
+                        'success' => true,
+                        'message' => 'Koneksi RajaOngkir API V2 berhasil',
+                        'response_time' => round($executionTime, 2) . 's',
+                        'api_status' => 'OK',
+                        'api_version' => 'V2',
+                        'tracking_supported' => true
+                    ];
+                } else {
+                    return [
+                        'success' => false,
+                        'message' => 'API V2 Error: ' . ($data['meta']['message'] ?? 'Unknown error'),
                         'response_time' => round($executionTime, 2) . 's'
                     ];
                 }

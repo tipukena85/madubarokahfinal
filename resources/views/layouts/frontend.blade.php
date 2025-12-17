@@ -7,6 +7,11 @@
     <title>@yield('title') - Toko Madu Barokah</title>
     <meta name="csrf-token" content="{{ csrf_token() }}">
 
+    {{-- Google Fonts: Plus Jakarta Sans --}}
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
     {{-- Bootstrap --}}
     <link rel="stylesheet" href="{{ asset('assets/landingpage/css/bootstrap.min.css') }}">
     <!-- linkstyle -->
@@ -17,6 +22,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     {{-- Animasi --}}
     <link rel="stylesheet" href="{{ asset('assets/aos/aos.css') }}">
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif !important;
+        }
+    </style>
 
     @stack('styles')
 </head>
@@ -141,21 +152,16 @@
 
             updateCartDisplay() {
                 const count = this.getCartCount();
-                const badge = document.getElementById('cartBadge');
+                // Only update guest badge - authenticated users get count from server
                 const badgeGuest = document.getElementById('cartBadgeGuest');
 
-                if (count > 0) {
-                    if (badge) {
-                        badge.textContent = count > 99 ? '99+' : count;
-                        badge.style.display = 'flex';
-                    }
-                    if (badgeGuest) {
+                if (badgeGuest) {
+                    if (count > 0) {
                         badgeGuest.textContent = count > 99 ? '99+' : count;
                         badgeGuest.style.display = 'flex';
+                    } else {
+                        badgeGuest.style.display = 'none';
                     }
-                } else {
-                    if (badge) badge.style.display = 'none';
-                    if (badgeGuest) badgeGuest.style.display = 'none';
                 }
             }
 
@@ -201,9 +207,20 @@
 
         // Show login prompt for guests
         function showLoginPrompt() {
-            if (confirm('Anda perlu login untuk melihat keranjang. Login sekarang?')) {
-                window.location.href = '{{ route("login") }}';
-            }
+            Swal.fire({
+                icon: 'info',
+                title: 'Login Diperlukan',
+                text: 'Silakan login terlebih dahulu untuk melanjutkan pembelian.',
+                showCancelButton: true,
+                confirmButtonText: '<i class="fas fa-sign-in-alt mr-1"></i> Login',
+                cancelButtonText: 'Batal',
+                confirmButtonColor: '#F59E0B',
+                cancelButtonColor: '#6c757d'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    window.location.href = '{{ route("login") }}';
+                }
+            });
         }
 
         // Loading overlay functions
@@ -234,6 +251,28 @@
         $(document).ready(function() {
             // Sync local storage cart to database
             cartManager.syncCartToDatabase();
+            
+            // Load cart count from server for authenticated users
+            function loadCartCount() {
+                $.ajax({
+                    url: '{{ route("frontend.cart.count") }}',
+                    method: 'GET',
+                    success: function(response) {
+                        const badge = document.getElementById('cartBadge');
+                        if (response.success && response.count > 0) {
+                            if (badge) {
+                                badge.textContent = response.count > 99 ? '99+' : response.count;
+                                badge.style.display = 'flex';
+                            }
+                        } else {
+                            if (badge) badge.style.display = 'none';
+                        }
+                    }
+                });
+            }
+            
+            // Load immediately
+            loadCartCount();
         });
         @endauth
     </script>

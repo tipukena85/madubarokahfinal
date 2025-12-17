@@ -13,6 +13,7 @@ use App\Models\Courier;
 use App\Models\Pembayaran;
 use App\Services\RajaOngkirService;
 use App\Services\TripayService;
+use App\Services\NotificationService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
@@ -20,11 +21,13 @@ class CartController extends Controller
 {
     protected $rajaOngkirService;
     protected $tripayService;
+    protected $notificationService;
 
-    public function __construct(RajaOngkirService $rajaOngkirService, TripayService $tripayService)
+    public function __construct(RajaOngkirService $rajaOngkirService, TripayService $tripayService, NotificationService $notificationService)
     {
         $this->rajaOngkirService = $rajaOngkirService;
         $this->tripayService = $tripayService;
+        $this->notificationService = $notificationService;
     }
 
     public function index()
@@ -602,6 +605,14 @@ class CartController extends Controller
                 'payment_method' => $paymentChannel ? $paymentChannel->name : $request->metode_pembayaran
             ];
 
+            // Send checkout notification
+            try {
+                $transaksi->load('detailTransaksi.produk');
+                $this->notificationService->sendCheckoutNotification($transaksi);
+            } catch (\Exception $e) {
+                \Log::warning('Failed to send checkout notification: ' . $e->getMessage());
+            }
+
             // Redirect to payment confirmation page
             return redirect()->route('frontend.checkout.confirmation', $transaksi->id)
                 ->with('success', 'Pesanan berhasil dibuat! Silakan lakukan pembayaran')
@@ -858,5 +869,49 @@ class CartController extends Controller
                 'message' => 'Gagal sinkronisasi payment channels: ' . $e->getMessage()
             ], 500);
         }
+    }
+
+    public function syncCartToDatabase(Request $request)
+    {
+        $request->validate([
+            'cart' => 'required|array',
+            'cart.*.id' => 'required|exists:produk,id',
+            'cart.*.quantity' => 'required|integer|min:1'
+        ]);
+
+        $syncedCount = 0;
+
+        foreach ($request->cart as $item) {
+            $produk = Produk::find($item['id']);
+            
+            if (!$produk || $produk->stok < $item['quantity']) {
+                continue;
+            }
+
+            $cart = Cart::where('id_user', Auth::id())
+                ->where('id_produk', $item['id'])
+                ->first();
+
+            if ($cart) {
+                $newQuantity = $cart->quantity + $item['quantity'];
+                if ($produk->stok >= $newQuantity) {
+                    $cart->update(['quantity' => $newQuantity]);
+                    $syncedCount++;
+                }
+            } else {
+                Cart::create([
+                    'id_user' => Auth::id(),
+                    'id_produk' => $item['id'],
+                    'quantity' => $item['quantity']
+                ]);
+                $syncedCount++;
+            }
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => "Berhasil sinkronisasi {$syncedCount} item ke keranjang",
+            'synced' => $syncedCount
+        ]);
     }
 }

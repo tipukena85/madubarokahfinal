@@ -6,12 +6,20 @@ use App\Http\Controllers\Controller;
 use App\Models\Transaksi;
 use App\Models\DetailTransaksi;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
 
 class PesananController extends Controller
 {
+    protected $notificationService;
+
+    public function __construct(NotificationService $notificationService)
+    {
+        $this->notificationService = $notificationService;
+    }
+
     public function index()
     {
         try {
@@ -500,6 +508,13 @@ class PesananController extends Controller
                     ]);
                     $pesanan->pengiriman->update(['status' => 'diproses']);
                     
+                    // Send notification
+                    try {
+                        $this->notificationService->sendPaymentSuccessNotification($pesanan);
+                    } catch (\Exception $e) {
+                        \Log::warning('Failed to send payment notification: ' . $e->getMessage());
+                    }
+                    
                     $message = 'Pembayaran berhasil dikonfirmasi';
                     break;
                     
@@ -531,6 +546,16 @@ class PesananController extends Controller
                         'resi' => $request->resi
                     ]);
                     
+                    // Refresh model untuk mendapatkan data terbaru
+                    $pesanan->refresh();
+                    
+                    // Send notification
+                    try {
+                        $this->notificationService->sendShippingNotification($pesanan);
+                    } catch (\Exception $e) {
+                        \Log::warning('Failed to send shipping notification: ' . $e->getMessage());
+                    }
+                    
                     $message = 'Pesanan berhasil dikirim dengan resi: ' . $request->resi;
                     break;
                     
@@ -542,6 +567,13 @@ class PesananController extends Controller
                     
                     $pesanan->update(['status' => 'selesai']);
                     $pesanan->pengiriman->update(['status' => 'diterima']);
+                    
+                    // Send notification
+                    try {
+                        $this->notificationService->sendCompletionNotification($pesanan);
+                    } catch (\Exception $e) {
+                        \Log::warning('Failed to send completion notification: ' . $e->getMessage());
+                    }
                     
                     $message = 'Pesanan telah selesai';
                     break;
@@ -590,6 +622,14 @@ class PesananController extends Controller
                                 'stok_akhir' => $detail->produk->stok
                             ]);
                         }
+                    }
+                    
+                    // Send notification
+                    try {
+                        $reason = $request->cancellation_reason ?? 'Dibatalkan oleh admin';
+                        $this->notificationService->sendCancellationNotification($pesanan, $reason, 'admin');
+                    } catch (\Exception $e) {
+                        \Log::warning('Failed to send cancellation notification: ' . $e->getMessage());
                     }
                     
                     $message = 'Pesanan berhasil dibatalkan dan stok produk telah dikembalikan';

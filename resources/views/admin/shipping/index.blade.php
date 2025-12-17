@@ -131,13 +131,17 @@
                             <p class="card-text mb-3">
                                 Jaga data provinsi dan kota tetap terbaru dengan sinkronisasi dari RajaOngkir.
                             </p>
-                            <div class="d-flex flex-wrap gap-2 align-items-center"> {{-- Gap disesuaikan --}}
+                            <div class="d-flex flex-wrap gap-2 align-items-center">
                                 <button type="button" class="btn btn-info" id="syncAreasBtn">
                                     <i class="fas fa-sync-alt"></i> Sinkronkan Wilayah
                                 </button>
-                                <div class="vr mx-1 d-none d-sm-block"></div> {{-- Pemisah vertikal --}}
+                                <div class="vr mx-1 d-none d-sm-block"></div>
                                 <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#testShippingModal">
                                     <i class="fas fa-shipping-fast"></i> Test Ongkir
+                                </button>
+                                <div class="vr mx-1 d-none d-sm-block"></div>
+                                <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#testTrackingModal">
+                                    <i class="fas fa-truck"></i> Test Cek Resi
                                 </button>
                             </div>
                         </div>
@@ -280,6 +284,66 @@
                 <div id="shippingResults" class="mt-4" style="display: none;">
                     <h6>Hasil Perhitungan:</h6>
                     <div id="resultsContainer"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Test Tracking Modal (Cek Resi) -->
+<div class="modal fade" id="testTrackingModal" tabindex="-1" aria-labelledby="testTrackingModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="testTrackingModalLabel">
+                    <i class="fas fa-truck"></i> Test Cek Resi / Tracking
+                </h5>
+                <button type="button" class="close text-white" data-bs-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info mb-3">
+                    <i class="fas fa-info-circle"></i> <strong>Info:</strong> Fitur cek resi menggunakan Binderbyte API (primary) dengan fallback ke RajaOngkir. Kurir yang didukung: 
+                    <strong>JNE, POS, J&T, SiCepat, TIKI, AnterAja, Wahana, Ninja, Lion Parcel</strong>
+                </div>
+                
+                <form id="testTrackingForm">
+                    <div class="row">
+                        <div class="col-md-5">
+                            <label class="form-label">Nomor Resi <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="trackingAwb" placeholder="Contoh: JX0012345678" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Kurir <span class="text-danger">*</span></label>
+                            <select class="form-control" id="trackingCourier" required>
+                                <option value="">Pilih Kurir</option>
+                                <option value="jne">JNE</option>
+                                <option value="pos">POS Indonesia</option>
+                                <option value="tiki">TIKI</option>
+                                <option value="jnt">J&T Express</option>
+                                <option value="sicepat">SiCepat</option>
+                                <option value="ninja">Ninja Express</option>
+                                <option value="lion">Lion Parcel</option>
+                                <option value="anteraja">AnterAja</option>
+                                <option value="ide">ID Express</option>
+                                <option value="sap">SAP Express</option>
+                                <option value="wahana">Wahana</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary form-control">
+                                <i class="fas fa-search"></i> Lacak
+                            </button>
+                        </div>
+                    </div>
+                </form>
+
+                <!-- Tracking Results -->
+                <div id="trackingResults" class="mt-4" style="display: none;">
+                    <hr>
+                    <div id="trackingResultsContainer"></div>
                 </div>
             </div>
         </div>
@@ -540,6 +604,136 @@
                 $(this).remove();
             });
         }, 5000);
+
+        // Handle tracking form submission
+        $('#testTrackingForm').submit(function(e) {
+            e.preventDefault();
+
+            const awb = $('#trackingAwb').val();
+            const courier = $('#trackingCourier').val();
+
+            if (!awb || !courier) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Data Tidak Lengkap!',
+                    text: 'Harap isi nomor resi dan pilih kurir'
+                });
+                return;
+            }
+
+            $.ajax({
+                url: '{{ route("shipping.track") }}',
+                method: 'POST',
+                data: {
+                    awb: awb,
+                    courier: courier,
+                    _token: '{{ csrf_token() }}'
+                },
+                beforeSend: function() {
+                    $('#trackingResults').hide();
+                    $('#testTrackingForm button[type="submit"]').prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Melacak...');
+                },
+                success: function(response) {
+                    if (response.success && response.data) {
+                        displayTrackingResults(response.data, awb, courier);
+                    } else {
+                        $('#trackingResultsContainer').html(`<div class="alert alert-warning"><i class="fas fa-exclamation-triangle"></i> ${response.message || 'Data tidak ditemukan'}</div>`);
+                        $('#trackingResults').show();
+                    }
+                },
+                error: function(xhr) {
+                    let errorMsg = 'Gagal melacak pengiriman';
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        errorMsg = xhr.responseJSON.message;
+                    }
+                    $('#trackingResultsContainer').html(`<div class="alert alert-danger"><i class="fas fa-times-circle"></i> ${errorMsg}</div>`);
+                    $('#trackingResults').show();
+                },
+                complete: function() {
+                    $('#testTrackingForm button[type="submit"]').prop('disabled', false).html('<i class="fas fa-search"></i> Lacak');
+                }
+            });
+        });
+
+        // Display tracking results
+        function displayTrackingResults(data, awb, courier) {
+            let html = '';
+            
+            // Summary card
+            const isDelivered = data.delivered;
+            const statusClass = isDelivered ? 'success' : 'warning';
+            const statusText = data.summary?.status || (isDelivered ? 'DELIVERED' : 'IN TRANSIT');
+            const origin = data.summary?.origin || '-';
+            const destination = data.summary?.destination || '-';
+            
+            html += `
+                <div class="card border-left-${statusClass} mb-3">
+                    <div class="card-body py-3">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h6 class="mb-2"><i class="fas fa-barcode mr-1"></i> ${awb}</h6>
+                                <div class="row">
+                                    <div class="col-6">
+                                        <small class="text-muted d-block">Kurir</small>
+                                        <strong>${data.summary?.courier_name || courier.toUpperCase()}</strong>
+                                    </div>
+                                    <div class="col-6">
+                                        <small class="text-muted d-block">Layanan</small>
+                                        <strong>${data.summary?.service_code || '-'}</strong>
+                                    </div>
+                                </div>
+                                ${(origin !== '-' || destination !== '-') ? `
+                                <div class="mt-2 small">
+                                    <i class="fas fa-route text-primary"></i> 
+                                    <span class="text-muted">${origin}</span> 
+                                    <i class="fas fa-arrow-right mx-1 text-muted"></i> 
+                                    <span class="text-muted">${destination}</span>
+                                </div>` : ''}
+                            </div>
+                            <div class="col-md-4 text-md-right mt-2 mt-md-0">
+                                <span class="badge bg-${statusClass} text-white px-3 py-2" style="font-size: 0.9rem;">${statusText}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            // Manifest/History Timeline
+            if (data.manifest && data.manifest.length > 0) {
+                html += '<h6 class="font-weight-bold mb-3"><i class="fas fa-history text-primary"></i> Riwayat Pengiriman</h6>';
+                html += '<div class="tracking-timeline" style="max-height: 350px; overflow-y: auto;">';
+                
+                data.manifest.forEach(function(item, index) {
+                    const isFirst = index === 0;
+                    const isDeliveredItem = (item.manifest_description || '').toLowerCase().includes('delivered') || 
+                                           (item.manifest_description || '').toLowerCase().includes('diterima');
+                    const dotClass = isFirst ? 'bg-primary' : (isDeliveredItem ? 'bg-success' : 'bg-secondary');
+                    const textClass = isFirst ? 'font-weight-bold' : '';
+                    const location = item.city_name || '';
+                    
+                    html += `
+                        <div class="d-flex mb-3">
+                            <div class="mr-3 text-center" style="width: 20px;">
+                                <div class="rounded-circle ${dotClass}" style="width: 12px; height: 12px; margin-top: 4px;"></div>
+                                ${index < data.manifest.length - 1 ? '<div style="width: 2px; height: 40px; background: #dee2e6; margin: 2px auto;"></div>' : ''}
+                            </div>
+                            <div class="flex-grow-1">
+                                <div class="small text-muted">${item.manifest_date || ''} ${item.manifest_time || ''}</div>
+                                <div class="${textClass}">${item.manifest_description || '-'}</div>
+                                ${location ? `<div class="small text-primary"><i class="fas fa-map-marker-alt"></i> ${location}</div>` : ''}
+                            </div>
+                        </div>
+                    `;
+                });
+                
+                html += '</div>';
+            } else {
+                html += '<div class="alert alert-info"><i class="fas fa-info-circle"></i> Belum ada riwayat pengiriman</div>';
+            }
+            
+            $('#trackingResultsContainer').html(html);
+            $('#trackingResults').show();
+        }
 
         // Handle sync areas with SweetAlert and progress
         $('#syncAreasBtn').click(function() {

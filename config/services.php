@@ -36,4 +36,23 @@ return [
         'type' => env('RAJAONGKIR_TYPE', 'starter'),
         'use_fallback' => env('RAJAONGKIR_USE_FALLBACK', false),
     ],
+
+    'binderbyte' => [
+        'api_key' => env('BINDERBYTE_API_KEY'),
+    ],
+
+    'fonnte' => [
+        'api_token' => env('FONNTE_API_TOKEN'),
+    ],
+
+    'telegram' => [
+        'bot_token' => env('TELEGRAM_BOT_TOKEN'),
+        'chat_id' => env('TELEGRAM_CHAT_ID'),
+    ],
+
+    'notification' => [
+        // Driver options: 'fonnte' (WhatsApp), 'telegram', 'log' (development)
+        'driver' => env('NOTIFICATION_DRIVER', 'log'),
+        'enabled' => env('NOTIFICATION_ENABLED', true),
+    ],
 ];

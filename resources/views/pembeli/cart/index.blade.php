@@ -4,263 +4,327 @@
 
 @section('content')
 <div class="cart-container">
-    <div class="container">
-        <div class="row">
-            <div class="col-12 mb-3">
+    <div class="container pb-5">
+        <!-- Header Section -->
+        <div class="row mb-4">
+            <div class="col-12">
                 <nav aria-label="breadcrumb">
-                    <ol class="breadcrumb bg-transparent px-0">
-                        <li class="breadcrumb-item"><a href="{{ route('frontend.home') }}" class="text-gelap">Beranda</a></li>
-                        <li class="breadcrumb-item active text-muted" aria-current="page">Keranjang Belanja</li>
+                    <ol class="breadcrumb bg-transparent px-0 mb-2">
+                        <li class="breadcrumb-item"><a href="{{ route('frontend.home') }}" class="text-muted hover-orange">Beranda</a></li>
+                        <li class="breadcrumb-item active text-gelap" aria-current="page">Keranjang</li>
                     </ol>
                 </nav>
+                <h2 class="font-weight-bold text-gelap mb-0">Keranjang Belanja</h2>
+                <p class="text-muted">Kelola produk yang akan Anda beli</p>
             </div>
         </div>
+
         <div class="row">
             <div class="col-12">
-                <div class="card-cart">
-                    <div class="card-header bg-gelap">
-                        <h4 class="mb-0 text-white">
-                            <i class="fas fa-shopping-cart"></i> Keranjang Belanja
-                        </h4>
-                    </div>
-                    <div class="card-body">
-                        @if(session('success'))
-                        <div class="alert alert-success alert-dismissible fade show" style="display: none;" id="successAlert">
-                            <i class="fas fa-check-circle"></i> {{ session('success') }}
-                            <button type="button" class="close" data-dismiss="alert">
-                                <span>&times;</span>
-                            </button>
-                        </div>
-                        @endif
+                <!-- Alerts -->
+                @if(session('success'))
+                <div class="alert alert-success alert-dismissible fade show shadow-sm border-0" id="successAlert">
+                    <i class="fas fa-check-circle mr-2"></i> {{ session('success') }}
+                    <button type="button" class="close" data-dismiss="alert">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                @endif
 
-                        @if(session('error'))
-                        <div class="alert alert-danger alert-dismissible fade show" style="display: none;" id="errorAlert">
-                            <i class="fas fa-exclamation-circle"></i> {{ session('error') }}
-                            <button type="button" class="close" data-dismiss="alert">
-                        </div>
-                        @endif
+                @if(session('error'))
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm border-0" id="errorAlert">
+                    <i class="fas fa-exclamation-circle mr-2"></i> {{ session('error') }}
+                    <button type="button" class="close" data-dismiss="alert">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                @endif
+            </div>
+        </div>
 
-                        @if($cartItems->count() > 0)
-                        <div class="table-responsive">
-                            <table class="table table-hover">
-                                <thead class="bg-light">
-                                    <tr>
-                                        <th><i class="fas fa-box"></i> Produk</th>
-                                        <th><i class="fas fa-tag"></i> Harga</th>
-                                        <th><i class="fas fa-sort-numeric-up"></i> Jumlah</th>
-                                        <th><i class="fas fa-calculator"></i> Subtotal</th>
-                                        <th><i class="fas fa-cogs"></i> Aksi</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    @foreach($cartItems as $item)
-                                    <tr>
-                                        <td>
-                                            <div class="d-flex align-items-center">
-                                                @if($item->produk->gambar)
-                                                <div class="mr-3" style="flex-shrink: 0;">
-                                                    <img src="{{ asset('storage/' . $item->produk->gambar) }}"
-                                                        alt="{{ $item->produk->nama_produk }}"
-                                                        style="width: 60px; height: 60px; object-fit: cover; border-radius: 8px;"
-                                                        class="shadow-sm">
-                                                </div>
-                                                @endif
-                                                <div>
-                                                    <h6 class="mb-1 text-gelap">{{ $item->produk->nama_produk }}</h6>
-                                                    @if($item->produk->kategori)
-                                                    <span class="badge text-white"
-                                                        style="background-color: {{ $item->produk->kategori->warna ?? '#6C757D' }}; font-size: 0.7em;">
-                                                        {{ $item->produk->kategori->nama_kategori }}
-                                                    </span>
-                                                    @endif
-                                                    <small class="text-muted d-block mt-1">
-                                                        Stok tersedia: {{ $item->produk->stok }}
-                                                    </small>
-                                                </div>
+        @if($cartItems->count() > 0)
+        <div class="row">
+            <!-- Left Column: Cart Items -->
+            <div class="col-lg-8">
+                <div class="cart-items-wrapper">
+                    @foreach($cartItems as $item)
+                    <div class="card card-cart-item mb-3 border-0 shadow-sm" data-aos="fade-up" data-aos-delay="{{ $loop->iteration * 50 }}">
+                        <div class="card-body p-3 p-md-4">
+                            <div class="row align-items-center">
+                                <!-- Product Image -->
+                                <div class="col-4 col-md-2 mb-3 mb-md-0">
+                                    <div class="position-relative rounded overflow-hidden aspect-ratio-1">
+                                        @if($item->produk->gambar)
+                                            <img src="{{ asset('storage/' . $item->produk->gambar) }}"
+                                                alt="{{ $item->produk->nama_produk }}"
+                                                class="w-100 h-100 object-fit-cover">
+                                        @else
+                                            <div class="w-100 h-100 bg-light d-flex align-items-center justify-content-center text-muted">
+                                                <i class="fas fa-image fa-2x"></i>
                                             </div>
-                                        </td>
-                                        <td>
-                                            <span class="text-gelap font-weight-bold">
-                                                Rp {{ number_format($item->produk->harga, 0, ',', '.') }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <form action="{{ route('frontend.cart.update.item', $item->id) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                @method('PUT')
-                                                <div class="input-group" style="width: 140px;">
-                                                    <input type="number" name="quantity" value="{{ $item->quantity }}"
-                                                        min="1" max="{{ $item->produk->stok }}"
-                                                        class="form-control form-control-sm text-center">
-                                                    <div class="input-group-append">
-                                                        <button type="submit" class="btn btn-outline-primary btn-sm" title="Update jumlah">
-                                                            <i class="fas fa-edit"></i>
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            </form>
-                                        </td>
-                                        <td>
-                                            <span class="text-gelap font-weight-bold h6">
-                                                Rp {{ number_format($item->quantity * $item->produk->harga, 0, ',', '.') }}
-                                            </span>
-                                        </td>
-                                        <td>
-                                            <form action="{{ route('frontend.cart.remove', $item->id) }}" method="POST" class="d-inline">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="button" class="btn btn-danger btn-sm delete-item-btn"
-                                                    data-form-id="delete-form-{{ $item->id }}"
-                                                    title="Hapus dari keranjang">
-                                                    <i class="fas fa-trash"></i>
-                                                </button>
-                                            </form>
-
-                                            <form id="delete-form-{{ $item->id }}" action="{{ route('frontend.cart.remove', $item->id) }}" method="POST" style="display: none;">
-                                                @csrf
-                                                @method('DELETE')
-                                            </form>
-                                        </td>
-                                    </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-
-                        <!-- Total Section -->
-                        <div class="row mt-4">
-                            <div class="col-md-8">
-                                <!-- Cart Actions -->
-                                <div class="d-flex flex-wrap gap-2">
-                                    <a href="{{ route('frontend.home') }}" class="btn btn-outline-primary">
-                                        <i class="fas fa-arrow-left"></i> Lanjut Belanja
-                                    </a>
-                                    <button type="button" class="btn btn-outline-danger clear-cart-btn"
-                                        data-form-id="clear-cart-form">
-                                        <i class="fas fa-trash"></i> Kosongkan Keranjang
-                                    </button>
+                                        @endif
+                                    </div>
                                 </div>
 
-                                <form id="clear-cart-form" action="{{ route('frontend.cart.clear') }}" method="POST" style="display: none;">
-                                    @csrf
-                                    @method('DELETE')
-                                </form>
-                            </div>
-                            <div class="col-md-4">
-                                <!-- Total Card -->
-                                <div class="card bg-light">
-                                    <div class="card-body">
-                                        <h5 class="card-title text-gelap">
-                                            <i class="fas fa-calculator"></i> Ringkasan Pesanan
-                                        </h5>
-                                        <hr>
-                                        <div class="d-flex justify-content-between mb-2">
-                                            <span>Subtotal ({{ $cartItems->sum('quantity') }} item):</span>
-                                            <span class="font-weight-bold text-gelap">
-                                                Rp {{ number_format($total, 0, ',', '.') }}
-                                            </span>
+                                <!-- Product Details -->
+                                <div class="col-8 col-md-5 mb-3 mb-md-0">
+                                    <h5 class="mb-1 font-weight-bold text-gelap text-truncate-2">
+                                        <a href="#" class="text-decoration-none text-gelap">{{ $item->produk->nama_produk }}</a>
+                                    </h5>
+                                    
+                                    @if($item->produk->kategori)
+                                    <span class="badge badge-custom mb-2" style="background-color: {{ $item->produk->kategori->warna ?? '#eee' }}20; color: {{ $item->produk->kategori->warna ?? '#666' }};">
+                                        {{ $item->produk->kategori->nama_kategori }}
+                                    </span>
+                                    @endif
+                                    
+                                    <div class="d-flex align-items-center mt-1">
+                                        <span class="text-muted small mr-2">Stok: {{ $item->produk->stok }}</span>
+                                        <span class="text-orange font-weight-bold d-md-none">
+                                            Rp {{ number_format($item->produk->harga, 0, ',', '.') }}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <!-- Quantity & Price (Desktop) -->
+                                <div class="col-12 col-md-5">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <!-- Price (Desktop) -->
+                                        <div class="d-none d-md-block mr-3 text-right" style="min-width: 100px;">
+                                            <div class="text-muted small">Harga Satuan</div>
+                                            <div class="font-weight-bold">Rp {{ number_format($item->produk->harga, 0, ',', '.') }}</div>
                                         </div>
-                                        <div class="d-flex justify-content-between mb-3">
-                                            <span class="h5 text-gelap">Total:</span>
-                                            <span class="h5 text-gelap font-weight-bold">
-                                                Rp {{ number_format($total, 0, ',', '.') }}
-                                            </span>
-                                        </div>
-                                        <a href="{{ route('frontend.checkout') }}" class="btn btn-orange btn-block btn-lg">
-                                            <i class="fas fa-shopping-cart"></i> Pesan Sekarang
-                                        </a>
-                                        <small class="text-muted d-block mt-2 text-center">
-                                            * Harga belum termasuk ongkos kirim
-                                        </small>
+
+                                        <!-- Quantity Control -->
+                                        <form action="{{ route('frontend.cart.update.item', $item->id) }}" method="POST" class="d-flex align-items-center quantity-form">
+                                            @csrf
+                                            @method('PUT')
+                                            <div class="quantity-control d-flex align-items-center bg-light rounded-pill p-1">
+                                                <button type="button" class="btn btn-sm btn-icon btn-minus rounded-circle" {{ $item->quantity <= 1 ? 'disabled' : '' }}>
+                                                    <i class="fas fa-minus small"></i>
+                                                </button>
+                                                <input type="number" name="quantity" value="{{ $item->quantity }}"
+                                                    min="1" max="{{ $item->produk->stok }}"
+                                                    class="form-control form-control-sm border-0 bg-transparent text-center px-2 font-weight-bold"
+                                                    style="width: 50px;">
+                                                <button type="button" class="btn btn-sm btn-icon btn-plus rounded-circle" {{ $item->quantity >= $item->produk->stok ? 'disabled' : '' }}>
+                                                    <i class="fas fa-plus small"></i>
+                                                </button>
+                                            </div>
+                                        </form>
+
+                                        <!-- Delete Button -->
+                                        <form action="{{ route('frontend.cart.remove', $item->id) }}" method="POST" class="ml-3">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="button" class="btn btn-link text-danger p-0 delete-item-btn"
+                                                data-toggle="tooltip" title="Hapus item">
+                                                <i class="far fa-trash-alt fa-lg"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                    
+                                    <!-- Mobile Subtotal -->
+                                    <div class="d-md-none mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
+                                        <span class="text-muted small">Subtotal:</span>
+                                        <span class="font-weight-bold text-gelap">
+                                            Rp {{ number_format($item->quantity * $item->produk->harga, 0, ',', '.') }}
+                                        </span>
                                     </div>
                                 </div>
                             </div>
                         </div>
-                        @else
-                        <!-- Empty Cart -->
-                        <div class="text-center py-5">
-                            <div class="mb-4">
-                                <i class="fas fa-shopping-cart fa-4x text-muted"></i>
+                    </div>
+                    @endforeach
+                </div>
+
+                <!-- Bottom Actions -->
+                <div class="d-flex justify-content-between align-items-center mt-4 mb-5">
+                    <a href="{{ route('frontend.home') }}" class="btn btn-outline-secondary rounded-pill px-4">
+                        <i class="fas fa-arrow-left mr-2"></i> Lanjut Belanja
+                    </a>
+                    
+                    <form action="{{ route('frontend.cart.clear') }}" method="POST" id="clearCartForm">
+                        @csrf
+                        @method('DELETE')
+                        <button type="button" class="btn btn-link text-muted text-decoration-none clear-cart-btn">
+                            <i class="fas fa-trash mr-1"></i> Kosongkan Keranjang
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right Column: Summary -->
+            <div class="col-lg-4">
+                <div class="sticky-summary">
+                    <div class="card border-0 shadow-sm rounded-lg overflow-hidden">
+                        <div class="card-header bg-white border-bottom p-4">
+                            <h5 class="mb-0 font-weight-bold text-gelap">Ringkasan Pesanan</h5>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="text-muted">Total Item</span>
+                                <span class="font-weight-bold">{{ $cartItems->sum('quantity') }} pcs</span>
                             </div>
-                            <h4 class="text-muted mb-3">Keranjang Belanja Kosong</h4>
-                            <p class="text-muted mb-4">
-                                Belum ada produk dalam keranjang belanja Anda.<br>
-                                Yuk, mulai berbelanja dan temukan produk madu berkualitas!
-                            </p>
-                            <a href="{{ route('frontend.home') }}" class="btn btn-orange btn-lg">
-                                <i class="fas fa-shopping-bag"></i> Mulai Berbelanja
+                            <div class="d-flex justify-content-between mb-3">
+                                <span class="text-muted">Total Berat</span>
+                                <span class="font-weight-bold">
+                                    {{ ceil($cartItems->sum(fn($i) => $i->quantity * ($i->produk->berat ?? 500)) / 1000) }} kg
+                                </span>
+                            </div>
+                            <hr class="my-4">
+                            <div class="d-flex justify-content-between align-items-center mb-4">
+                                <span class="h6 mb-0 text-muted">Total Harga</span>
+                                <span class="h4 mb-0 font-weight-bold text-orange">
+                                    Rp {{ number_format($total, 0, ',', '.') }}
+                                </span>
+                            </div>
+                            
+                            <a href="{{ route('frontend.checkout') }}" class="btn btn-orange btn-block btn-lg rounded-pill shadow-orange py-3 pulse-animation">
+                                Checkout Sekarang <i class="fas fa-chevron-right ml-2"></i>
                             </a>
                         </div>
-                        @endif
+                    </div>
+                    
+                    <!-- Safety Info -->
+                    <div class="mt-4 d-flex align-items-start px-3">
+                        <i class="fas fa-shield-alt text-success mt-1 mr-3 fa-lg"></i>
+                        <div>
+                            <h6 class="font-weight-bold mb-1">Jaminan Aman</h6>
+                            <p class="small text-muted mb-0">Transaksi Anda dilindungi dengan sistem keamanan terenkripsi.</p>
+                        </div>
                     </div>
                 </div>
             </div>
         </div>
+        @else
+        <!-- Empty State -->
+        <div class="row justify-content-center py-5">
+            <div class="col-md-8 text-center">
+                <div class="empty-state mb-4">
+                    <div class="icon-circle bg-light rounded-circle d-inline-flex align-items-center justify-content-center mb-4" style="width: 120px; height: 120px;">
+                        <i class="fas fa-shopping-basket fa-4x text-muted opacity-50"></i>
+                    </div>
+                    <h3 class="font-weight-bold text-gelap mb-3">Keranjang Belanja Kosong</h3>
+                    <p class="text-muted mb-4 lead">Sepertinya Anda belum menambahkan produk apapun.<br>Yuk jelajahi koleksi madu terbaik kami!</p>
+                    <a href="{{ route('frontend.home') }}" class="btn btn-orange btn-lg rounded-pill px-5 shadow-orange">
+                        <i class="fas fa-search mr-2"></i> Mulai Belanja
+                    </a>
+                </div>
+            </div>
+        </div>
+        @endif
     </div>
 </div>
-</div>
+@endsection
 
 @push('styles')
 <style>
-    .breadcrumb-item a {
+    /* Custom Styling for Redesigned Cart */
+    
+    .hover-orange:hover {
+        color: #ffa500 !important;
         text-decoration: none;
-        transition: all 0.3s ease;
     }
-
-    .breadcrumb-item a:hover {
-        color: #cc8400 !important;
-        transform: translateX(2px);
+    
+    .text-truncate-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
-
-    .table th {
-        border-top: none;
+    
+    .aspect-ratio-1 {
+        padding-bottom: 100%;
+        position: relative;
+    }
+    
+    .object-fit-cover {
+        position: absolute;
+        top: 0;
+        left: 0;
+        object-fit: cover;
+    }
+    
+    .badge-custom {
+        padding: 0.4em 0.8em;
+        border-radius: 6px;
         font-weight: 600;
-        color: #cc8400;
-        font-size: 0.9em;
+        font-size: 0.75rem;
     }
-
-    .table td {
-        vertical-align: middle;
-        border-color: #f8f9fa;
+    
+    /* Card Items */
+    .card-cart-item {
+        transition: all 0.3s ease;
+        border: 1px solid rgba(0,0,0,0.03) !important;
     }
-
-    .table-hover tbody tr:hover {
-        background-color: rgba(204, 132, 0, 0.05);
+    
+    .card-cart-item:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 0.5rem 1rem rgba(0,0,0,0.08) !important;
+        border-color: rgba(204, 132, 0, 0.2) !important;
     }
-
-    .input-group input:focus {
-        border-color: #cc8400;
-        box-shadow: 0 0 0 0.2rem rgba(204, 132, 0, 0.25);
+    
+    /* Quantity Control */
+    .quantity-control {
+        border: 1px solid #eee;
     }
-
-    .btn-outline-primary {
-        border-color: #cc8400;
-        color: #cc8400;
+    
+    .btn-icon {
+        width: 30px;
+        height: 30px;
+        padding: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #666;
+        transition: all 0.2s;
     }
-
-    .btn-outline-primary:hover {
-        background-color: #cc8400;
-        border-color: #cc8400;
+    
+    .btn-icon:hover:not(:disabled) {
+        background-color: #ffa500;
+        color: white;
     }
-
-    .gap-2>* {
-        margin-right: 0.5rem;
-        margin-bottom: 0.5rem;
+    
+    .btn-icon:disabled {
+        opacity: 0.3;
+        cursor: not-allowed;
     }
-
+    
+    /* Sticky Summary */
+    .sticky-summary {
+        position: -webkit-sticky;
+        position: sticky;
+        top: 130px; /* Adjust based on navbar height */
+        z-index: 90;
+    }
+    
+    .shadow-orange {
+        box-shadow: 0 4px 15px rgba(255, 165, 0, 0.3);
+    }
+    
+    .pulse-animation:hover {
+        animation: pulse-btn 1s infinite;
+    }
+    
+    @keyframes pulse-btn {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.02); }
+        100% { transform: scale(1); }
+    }
+    
+    /* Mobile tweaks */
     @media (max-width: 768px) {
-        .table-responsive {
-            font-size: 0.9em;
+        .card-cart-item .card-body {
+            padding: 1rem !important;
         }
-
-        .d-flex.gap-2 {
-            flex-direction: column;
-        }
-
-        .gap-2>* {
-            margin-right: 0;
-            width: 100%;
-        }
+    }
+    
+    /* Remove default number input arrows */
+    input[type=number]::-webkit-inner-spin-button, 
+    input[type=number]::-webkit-outer-spin-button { 
+        -webkit-appearance: none; 
+        margin: 0; 
     }
 </style>
 @endpush
@@ -268,117 +332,101 @@
 @push('scripts')
 <script>
     $(document).ready(function() {
-        // Show SweetAlert for session messages
-        @if(session('success'))
-        Swal.fire({
-            icon: 'success',
-            title: 'Berhasil!',
-            text: @json(session('success')),
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 3000,
-            timerProgressBar: true
+        // Quantity Buttons Logic
+        $('.btn-plus').click(function() {
+            const input = $(this).siblings('input');
+            const max = parseInt(input.attr('max'));
+            let val = parseInt(input.val());
+            
+            if (val < max) {
+                input.val(val + 1).trigger('change');
+            }
         });
-        @endif
-
-        @if(session('error'))
-        Swal.fire({
-            icon: 'error',
-            title: 'Error!',
-            text: @json(session('error')),
-            toast: true,
-            position: 'top-end',
-            showConfirmButton: false,
-            timer: 4000,
-            timerProgressBar: true
+        
+        $('.btn-minus').click(function() {
+            const input = $(this).siblings('input');
+            let val = parseInt(input.val());
+            
+            if (val > 1) {
+                input.val(val - 1).trigger('change');
+            }
         });
-        @endif
-
-        // Delete single item confirmation
-        $('.delete-item-btn').on('click', function() {
-            const formId = $(this).data('form-id');
-
-            Swal.fire({
-                title: 'Konfirmasi Hapus',
-                text: 'Yakin ingin menghapus produk ini dari keranjang?',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Ya, Hapus!',
-                cancelButtonText: 'Batal',
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById(formId).submit();
-                }
-            });
-        });
-
-        // Clear cart confirmation  
-        $('.clear-cart-btn').on('click', function() {
-            const formId = $(this).data('form-id');
-
-            Swal.fire({
-                title: 'Kosongkan Keranjang?',
-                text: 'Yakin ingin menghapus semua produk dari keranjang? Tindakan ini tidak dapat dibatalkan.',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Ya, Kosongkan!',
-                cancelButtonText: 'Batal',
-                reverseButtons: true
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    document.getElementById(formId).submit();
-                }
-            });
-        });
-        // Auto-submit form when quantity changes
+        
+        // Auto-submit on change
         $('input[name="quantity"]').on('change', function() {
             const form = $(this).closest('form');
             const quantity = parseInt($(this).val());
             const max = parseInt($(this).attr('max'));
-            const productName = $(this).closest('tr').find('h6').text();
-
+            
             if (quantity > max) {
                 Swal.fire({
                     icon: 'warning',
-                    title: 'Stok Tidak Mencukupi',
-                    text: `Stok ${productName} hanya tersedia ${max} unit`,
+                    title: 'Stok Terbatas',
+                    text: `Maksimal pembelian untuk produk ini adalah ${max}`,
                     toast: true,
                     position: 'top-end',
                     showConfirmButton: false,
-                    timer: 4000,
-                    timerProgressBar: true
+                    timer: 3000
                 });
                 $(this).val(max);
                 return;
             }
-
+            
             if (quantity < 1) {
                 $(this).val(1);
                 return;
             }
-
-            // Show loading on submit button
-            const $submitBtn = $(this).siblings('.input-group-append').find('button');
-            const originalHtml = $submitBtn.html();
-            $submitBtn.html('<i class="fas fa-spinner fa-spin"></i>').prop('disabled', true);
-
-            // Submit form
+            
+            // Show loading state
+            $(this).addClass('text-muted');
+            $(this).parent().addClass('opacity-50');
+            
             form.submit();
         });
-
-        // Smooth scroll for alerts (legacy support)
-        if ($('.alert:visible').length > 0) {
-            $('html, body').animate({
-                scrollTop: $('.alert:visible').offset().top - 150
-            }, 500);
-        }
+        
+        // Confirmation for delete
+        $('.delete-item-btn').click(function(e) {
+            e.preventDefault();
+            const form = $(this).closest('form');
+            
+            Swal.fire({
+                title: 'Hapus Produk?',
+                text: "Produk akan dihapus dari keranjang belanja Anda",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Hapus',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        });
+        
+        // Confirmation for clear cart
+        $('.clear-cart-btn').click(function(e) {
+            e.preventDefault();
+            const form = $('#clearCartForm');
+            
+            Swal.fire({
+                title: 'Kosongkan Keranjang?',
+                text: "Semua produk akan dihapus dari keranjang belanja Anda",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Ya, Kosongkan',
+                cancelButtonText: 'Batal',
+                reverseButtons: true
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.submit();
+                }
+            });
+        });
     });
 </script>
 @endpush
-@endsection
