@@ -5,9 +5,9 @@ return [
     'name' => 'Toko Madu Barokah',
     'tagline' => 'Nikmati Madu Asli Berkualitas Tinggi & Istimewa',
     'address' => 'Jl. Cut Nyak Dien, Mlati Kidul, Kota Kudus',
-    'phone' => '08977136172',
+    'phone' => '081391921979',
     'email' => 'info@tokomadubarokah.com',
-    'logo' => 'shop/FtMNQ76WqHQsgnExBeqG64ISmnZ4ZBSpV96I46WO.png',
+    'logo' => 'shop/7ehwdsFwSeSjA64r96fjmaUSLbV3sO7GfVB5p0BO.png',
 
     // Social Media
     'whatsapp' => '628977136172',

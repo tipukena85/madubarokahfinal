@@ -136,7 +136,7 @@
                     <hr class="my-4">
 
                     <!-- Sosial Media -->
-                    <div class="row">
+                    {{-- <div class="row">
                         <div class="col-md-12">
                             <h5 class="text-primary mb-3">
                                 <i class="fas fa-share-alt mr-2"></i>Sosial Media & Kontak
@@ -189,7 +189,7 @@
                         </div>
                     </div>
 
-                    <hr class="my-4">
+                    <hr class="my-4"> --}}
 
                     <!-- Pengaturan Pengiriman -->
                     <div class="row">
@@ -255,7 +255,7 @@
                                 <ul class="mb-0 mt-2">
                                     <li><strong>Log</strong> - Development, hanya mencatat ke log file</li>
                                     <li><strong>Telegram</strong> - Testing, kirim ke bot Telegram Anda</li>
-                                    <li><strong>Fonnte</strong> - Production, kirim via WhatsApp (perlu API token)</li>
+                                    {{-- <li><strong>Fonnte</strong> - Production, kirim via WhatsApp (perlu API token)</li> --}}
                                 </ul>
                             </div>
                         </div>
@@ -272,9 +272,9 @@
                                     <option value="telegram" {{ ($notificationSettings['driver'] ?? '') === 'telegram' ? 'selected' : '' }}>
                                         Telegram (Testing)
                                     </option>
-                                    <option value="fonnte" {{ ($notificationSettings['driver'] ?? '') === 'fonnte' ? 'selected' : '' }}>
+                                    {{-- <option value="fonnte" {{ ($notificationSettings['driver'] ?? '') === 'fonnte' ? 'selected' : '' }}>
                                         Fonnte WhatsApp (Production)
-                                    </option>
+                                    </option> --}}
                                 </select>
                             </div>
                         </div>
@@ -328,7 +328,7 @@
                     </div>
 
                     <!-- Fonnte Settings -->
-                    <div class="row" id="fonnte-settings">
+                    {{-- <div class="row" id="fonnte-settings">
                         <div class="col-md-12">
                             <h6 class="text-success mb-3">
                                 <i class="fab fa-whatsapp mr-2"></i>Pengaturan Fonnte (WhatsApp)
@@ -343,7 +343,7 @@
                                 <small class="text-muted">Daftar di <a href="https://fonnte.com" target="_blank">fonnte.com</a> (Gratis 1000 pesan/bulan)</small>
                             </div>
                         </div>
-                    </div>
+                    </div> --}}
 
                     <div class="row mt-4">
                         <div class="col-md-12">

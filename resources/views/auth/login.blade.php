@@ -33,7 +33,7 @@
         <div class="form-group mb-4">
             <div class="d-flex justify-content-between align-items-center">
                 <label for="password" class="font-weight-bold small text-uppercase text-muted mb-0">Password</label>
-                <a href="#" class="small text-orange font-weight-bold text-decoration-none" tabindex="-1">Lupa Password?</a>
+                {{-- <a href="#" class="small text-orange font-weight-bold text-decoration-none" tabindex="-1">Lupa Password?</a> --}}
             </div>
             <div class="input-group input-group-lg mt-2">
                 <div class="input-group-prepend">

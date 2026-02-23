@@ -186,14 +186,14 @@
                         </div>
                     </div>
                     
-                    <!-- Safety Info -->
+                    {{-- <!-- Safety Info -->
                     <div class="mt-4 d-flex align-items-start px-3">
                         <i class="fas fa-shield-alt text-success mt-1 mr-3 fa-lg"></i>
                         <div>
                             <h6 class="font-weight-bold mb-1">Jaminan Aman</h6>
                             <p class="small text-muted mb-0">Transaksi Anda dilindungi dengan sistem keamanan terenkripsi.</p>
                         </div>
-                    </div>
+                    </div> --}}
                 </div>
             </div>
         </div>

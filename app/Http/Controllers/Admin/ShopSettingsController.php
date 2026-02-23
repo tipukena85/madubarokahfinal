@@ -154,7 +154,7 @@ class ShopSettingsController extends Controller
     {
         try {
             $result = $this->notificationService->sendMessage(
-                $request->test_phone ?? '08123456789',
+                $request->test_phone ?? '085141205814',
                 "🔔 *Test Notifikasi*\n\nIni adalah pesan test dari *" . config('shop.name', 'Toko') . "*.\n\nJika Anda menerima pesan ini, notifikasi berfungsi dengan baik! ✅\n\nWaktu: " . now()->format('d/m/Y H:i:s')
             );
 

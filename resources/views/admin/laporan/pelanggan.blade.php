@@ -298,7 +298,7 @@
 </div>
 
 <!-- Segmentasi Card -->
-@if($pelangganData && $pelangganData->count() > 0)
+{{-- @if($pelangganData && $pelangganData->count() > 0)
 <div class="card shadow mb-4">
     <div class="card-header py-3">
         <h6 class="m-0 font-weight-bold text-primary">
@@ -353,7 +353,7 @@
         </div>
     </div>
 </div>
-@endif
+@endif --}}
 
 @push('styles')
 <style>

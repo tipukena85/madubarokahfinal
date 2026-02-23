@@ -12,9 +12,9 @@
         <a href="{{ route('frontend.home') }}" class="d-none d-sm-inline-block btn btn-sm btn-primary shadow-sm mr-2" target="_blank">
             <i class="fas fa-store fa-sm text-white-50 mr-1"></i> Lihat Toko
         </a>
-        <a href="#" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
+        {{-- <a href="#" class="d-none d-sm-inline-block btn btn-sm btn-secondary shadow-sm">
             <i class="fas fa-download fa-sm text-white-50 mr-1"></i> Laporan
-        </a>
+        </a> --}}
     </div>
 </div>
 
@@ -103,7 +103,7 @@
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-success text-uppercase mb-1">
-                            Total Revenue</div>
+                            Total Penjualan</div>
                         <div class="h4 mb-0 font-weight-bold text-gray-800">Rp {{ number_format($totalRevenue) }}</div>
                     </div>
                     <div class="col-auto">
@@ -120,7 +120,7 @@
                 <div class="row no-gutters align-items-center">
                     <div class="col mr-2">
                         <div class="text-xs font-weight-bold text-info text-uppercase mb-1">
-                            Revenue Bulan Ini</div>
+                            Penjualan Bulan Ini</div>
                         <div class="h4 mb-0 font-weight-bold text-gray-800">Rp {{ number_format($monthlyRevenue) }}</div>
                     </div>
                     <div class="col-auto">

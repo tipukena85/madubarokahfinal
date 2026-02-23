@@ -36,11 +36,11 @@
                 </ul>
             </div>
 
-            @if(config('app.env') === 'local' || config('app.debug') === true)
+            {{-- @if(config('app.env') === 'local' || config('app.debug') === true)
             <a href="{{ route('admin.pesanan.create-test') }}" class="btn btn-secondary btn-sm">
                 <i class="fas fa-vial"></i> Test Data
             </a>
-            @endif
+            @endif --}}
         </div>
     </div>
     <div class="card-body">
@@ -452,7 +452,7 @@
                         <i class="fas fa-exclamation-triangle"></i> <strong>Perhatian!</strong><br>
                         Pesanan ini sudah dibayar. Pembatalan akan:
                         <ul class="mb-0 mt-2">
-                            <li>Mengembalikan stok produk</li>
+                            {{-- <li>Mengembalikan stok produk</li> --}}
                             <li>Memerlukan proses refund ke pelanggan</li>
                             <li>Mengubah status menjadi "Dibatalkan"</li>
                         </ul>
@@ -472,9 +472,9 @@
                         <label class="form-label">Alasan Pembatalan <span class="text-danger">*</span></label>
                         <select name="reason" class="form-control" required>
                             <option value="">-- Pilih Alasan --</option>
-                            <option value="stok_habis">Stok Habis</option>
+                            {{-- <option value="stok_habis">Stok Habis</option>
                             <option value="produk_rusak">Produk Rusak/Cacat</option>
-                            <option value="kesalahan_harga">Kesalahan Harga</option>
+                            <option value="kesalahan_harga">Kesalahan Harga</option> --}}
                             <option value="permintaan_pelanggan">Permintaan Pelanggan</option>
                             <option value="tidak_bisa_kirim">Tidak Bisa Kirim ke Lokasi</option>
                             <option value="lainnya">Lainnya</option>

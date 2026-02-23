@@ -35,7 +35,25 @@
 <section class="py-5 bg-white features-section">
     <div class="container">
         <div class="row text-center">
-            <div class="col-md-4 mb-4">
+            <div class="col-md-6 mb-4">
+                <div class="feature-card p-4 h-100">
+                    <div class="icon-circle mb-4 mx-auto bg-orange-light text-orange">
+                        <i class="fas fa-certificate fa-2x"></i>
+                    </div>
+                    <h4 class="font-weight-bold mb-3">100% Murni</h4>
+                    <p class="text-muted">Madu diambil langsung dari sarang lebah liar tanpa campuran bahan pengawet atau pemanis buatan.</p>
+                </div>
+            </div>
+            <div class="col-md-6 mb-4">
+                <div class="feature-card p-4 h-100">
+                    <div class="icon-circle mb-4 mx-auto bg-orange-light text-orange">
+                        <i class="fas fa-heart fa-2x"></i>
+                    </div>
+                    <h4 class="font-weight-bold mb-3">Sehat & Berkhasiat</h4>
+                    <p class="text-muted">Kaya akan nutrisi alami untuk menjaga imunitas tubuh dan kesehatan keluarga Anda.</p>
+                </div>
+            </div>
+            {{-- <div class="col-md-4 mb-4">
                 <div class="feature-card p-4 h-100">
                     <div class="icon-circle mb-4 mx-auto bg-orange-light text-orange">
                         <i class="fas fa-certificate fa-2x"></i>
@@ -61,7 +79,7 @@
                     <h4 class="font-weight-bold mb-3">Sehat & Berkhasiat</h4>
                     <p class="text-muted">Kaya akan nutrisi alami untuk menjaga imunitas tubuh dan kesehatan keluarga Anda.</p>
                 </div>
-            </div>
+            </div> --}}
         </div>
     </div>
 </section>
@@ -78,14 +96,14 @@
             </div>
             <div class="col-lg-6 pl-lg-5" data-aos="fade-left">
                 <h5 class="text-orange font-weight-bold text-uppercase ls-2 mb-2">Tentang Kami</h5>
-                <h2 class="font-weight-bold mb-4 display-4 text-gelap">Sejarah <span class="text-orange">Madu Barokah</span></h2>
-                <p class="lead text-muted mb-4">
+                <h2 class="font-weight-bold mb-4 display-4 text-gelap">Toko <span class="text-orange">Madu Barokah</span></h2>
+                {{-- <p class="lead text-muted mb-4">
                     {{ shop_setting('name', 'Toko Madu Barokah') }} berlokasi di {{ shop_setting('address', 'Jl. Cut Nyak Dien, Mlati Kidul, Kota Kudus') }}.
-                </p>
+                </p> --}}
                 <p class="text-muted mb-4">
-                    Beroperasi sejak tahun 2016, kami berkomitmen menyediakan madu murni berkualitas. Toko ini merupakan usaha kecil yang tumbuh dari kepercayaan pelanggan, menyediakan produk madu yang diperoleh dari ternak madu asli lebah liar dan dipanen dengan proses yang higienis dan syar'i.
+                    Beroperasi sejak tahun 2016, kami berkomitmen menyediakan madu murni berkualitas. Toko ini merupakan usaha kecil yang tumbuh dari kepercayaan pelanggan, menyediakan produk madu yang diperoleh dari madu asli lebah liar.
                 </p>
-                <div class="row mt-4">
+                {{-- <div class="row mt-4">
                     <div class="col-6">
                         <div class="d-flex align-items-center mb-3">
                             <i class="fas fa-check-circle text-success mr-3"></i>
@@ -106,7 +124,7 @@
                             <span class="font-weight-bold text-gelap">Asli</span>
                         </div>
                     </div>
-                </div>
+                </div> --}}
             </div>
         </div>
     </div>
@@ -165,7 +183,7 @@
                         
                         <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
                             <span><i class="fas fa-box text-orange mr-1"></i> Stok: <strong>{{ $produk->stok }}</strong></span>
-                            <span><i class="fas fa-star text-warning"></i> 5.0</span>
+                            {{-- <span><i class="fas fa-star text-warning"></i> 5.0</span> --}}
                         </div>
                         
                         <!-- Action Buttons -->
